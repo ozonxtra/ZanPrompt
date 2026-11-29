@@ -1,0 +1,1521 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Master Prompt Builder</title>
+<meta name="description" content="Universal Master Prompt Builder — susun system prompt terbaik untuk model AI murah maupun canggih. Pakai di Claude, ChatGPT, Gemini & AI lainnya.">
+<meta name="theme-color" content="#0C0C0E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PromptBuilder">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  :root{
+    --bg:#0C0C0E; --card:#131316; --border:#1E1E24;
+    --text:#E8E8F0; --subtext:#6B6B7A;
+    --accent:#C8F04A; --accent2:#4af0a8; --accent-dark:#a8d430;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; padding:0; background:var(--bg); color:var(--text);
+    font-family: Georgia, 'Times New Roman', serif; -webkit-text-size-adjust:100%; }
+  body{ padding-bottom: calc(84px + env(safe-area-inset-bottom,0px)); min-height:100vh; }
+  button{ font-family:inherit; }
+  textarea,input{ font-family:inherit; }
+  .mono{ font-family: 'SF Mono', 'Consolas', monospace; }
+  .hidden{ display:none !important; }
+
+  /* ---------- Header ---------- */
+  header{
+    position:sticky; top:0; z-index:50;
+    background:rgba(12,12,14,0.92); backdrop-filter:blur(20px);
+    border-bottom:1px solid var(--border);
+    padding:14px 18px; padding-top:calc(14px + env(safe-area-inset-top,0px));
+  }
+  .header-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .eyebrow{ font-size:9px; color:var(--accent); letter-spacing:3px; font-family:monospace; margin-bottom:3px; }
+  .brand{ font-size:18px; font-weight:700; line-height:1; }
+  .btn-copy{
+    background:linear-gradient(135deg, var(--accent), var(--accent-dark));
+    border:none; border-radius:12px; color:#0a0a00;
+    padding:11px 20px; cursor:pointer; font-weight:800; font-size:13px;
+    font-family:monospace; box-shadow:0 4px 20px rgba(200,240,74,0.3);
+    display:flex; align-items:center; gap:6px; white-space:nowrap; flex-shrink:0;
+  }
+  .btn-copy:active{ transform:scale(0.97); }
+  .progress-row{ margin-top:10px; display:flex; align-items:center; gap:10px; }
+  .progress-track{ flex:1; height:4px; background:var(--border); border-radius:2px; overflow:hidden; }
+  .progress-fill{ height:100%; width:0%; background:linear-gradient(90deg, var(--accent), var(--accent2)); border-radius:2px; transition:width .4s ease; }
+  .progress-pct{ font-size:11px; color:var(--subtext); font-family:monospace; min-width:34px; text-align:right; }
+  .autosave-note{ font-size:10px; color:var(--subtext); font-family:monospace; margin-top:6px; }
+
+  .backup-banner{ margin-top:6px; background:rgba(255,196,60,0.12); border:1px solid rgba(255,196,60,0.38);
+    color:#ffc43c; border-radius:8px; padding:7px 10px; font-size:11px; font-family:monospace; cursor:pointer; line-height:1.4; }
+
+  /* ---------- Tabs ---------- */
+  .tabbar{
+    display:flex; border-bottom:1px solid var(--border); background:var(--card);
+    overflow-x:auto; position:sticky; top:79px; z-index:40; scrollbar-width:none;
+  }
+  .tabbar::-webkit-scrollbar{ display:none; }
+  .tab-btn{
+    background:transparent; border:none; border-bottom:2px solid transparent;
+    color:var(--subtext); padding:11px 16px; cursor:pointer; font-size:12px;
+    font-weight:600; font-family:monospace; white-space:nowrap; flex-shrink:0; transition:all .2s;
+  }
+  .tab-btn.active{ color:var(--accent); border-bottom-color:var(--accent); }
+
+  main{ padding:16px 18px 0; max-width:720px; margin:0 auto; }
+  .panel-intro{ font-size:13px; color:var(--subtext); margin-bottom:16px; line-height:1.6; }
+
+  /* ---------- Section cards ---------- */
+  .section-card{
+    background:var(--card); border:1px solid var(--border); border-radius:16px;
+    margin-bottom:10px; overflow:hidden; transition:border-color .2s;
+  }
+  .section-card.open{ border-color: color-mix(in srgb, var(--accent-c) 30%, transparent); }
+  .section-header{
+    width:100%; background:transparent; border:none; padding:15px 16px; cursor:pointer;
+    display:flex; align-items:center; gap:12px; text-align:left; color:inherit;
+  }
+  .section-emoji{ font-size:20px; flex-shrink:0; }
+  .section-titles{ flex:1; min-width:0; }
+  .section-title{ font-size:14px; font-weight:700; color:var(--text); }
+  .section-subtitle{ font-size:11px; color:var(--subtext); margin-top:1px; }
+  .section-meta{ display:flex; align-items:center; gap:8px; flex-shrink:0; }
+  .section-badge{
+    border-radius:100px; padding:2px 9px; font-size:11px; font-family:monospace; font-weight:700;
+    background: color-mix(in srgb, var(--accent-c) 15%, transparent);
+    border:1px solid color-mix(in srgb, var(--accent-c) 30%, transparent);
+    color: var(--accent-c);
+  }
+  .chevron{ color:var(--subtext); font-size:13px; display:block; transition:transform .2s; }
+  .section-card.open .chevron{ transform:rotate(180deg); }
+  .section-body{ padding:4px 16px 16px; border-top:1px solid var(--border); }
+  .section-body-inner{ margin-top:14px; }
+
+  /* ---------- Fields ---------- */
+  .field{ margin-bottom:18px; }
+  .field:last-child{ margin-bottom:0; }
+  .field-top{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:6px; flex-wrap:wrap; }
+  .field-label{ font-size:13px; font-weight:700; color:var(--text); flex-shrink:0; }
+  .field-check{ color: var(--accent-c); display:none; }
+  .field.filled .field-check{ display:inline; }
+  .field.filled .field-label{ color: var(--accent-c); }
+  .field-hint{ font-size:11px; color:var(--subtext); font-style:italic; text-align:right; }
+  .field-input{
+    width:100%; box-sizing:border-box; background:#0a0a0c;
+    border:1.5px solid var(--border); border-radius:12px; color:var(--text);
+    font-size:15px; padding:13px 15px; outline:none; font-family:Georgia,serif;
+    transition:border-color .2s; resize:vertical;
+  }
+  .field.filled .field-input{ border-color: color-mix(in srgb, var(--accent-c) 40%, transparent); }
+  .field-input::placeholder{ color:#45454f; }
+
+  /* ---------- Bottom CTA card ---------- */
+  .cta-card{
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+    border:1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+    border-radius:16px; padding:20px; margin-top:4px; margin-bottom:20px; text-align:center;
+  }
+  .cta-msg{ font-size:13px; color:var(--subtext); margin-bottom:14px; line-height:1.6; }
+  .cta-btn{
+    background:linear-gradient(135deg, var(--accent), var(--accent-dark));
+    border:none; border-radius:14px; color:#0a0a00; padding:16px; cursor:pointer;
+    font-weight:800; font-size:15px; width:100%; font-family:monospace;
+    box-shadow:0 6px 24px rgba(200,240,74,0.25);
+  }
+  .cta-btn:active{ transform:scale(0.98); }
+
+  /* ---------- Preview ---------- */
+  .preview-primary-btn{
+    background:linear-gradient(135deg, var(--accent), var(--accent-dark));
+    border:none; border-radius:14px; color:#0a0a00; padding:15px; cursor:pointer;
+    font-weight:800; font-size:15px; width:100%; font-family:monospace;
+    box-shadow:0 6px 24px rgba(200,240,74,0.25); margin-bottom:10px;
+  }
+  .preview-info{ background:var(--card); border:1px solid var(--border); border-radius:12px;
+    padding:10px 14px; font-size:12px; color:var(--subtext); line-height:1.6; margin-bottom:14px; }
+  #previewText{
+    width:100%; box-sizing:border-box; background:var(--card); border:1px solid var(--border);
+    border-radius:16px; padding:18px; font-size:12px; line-height:1.8; color:#b8b8c8;
+    font-family:'SF Mono', Consolas, monospace; white-space:pre; resize:none; height:58vh; outline:none;
+  }
+  .preview-hint{ font-size:11px; color:var(--subtext); text-align:center; margin-top:10px; line-height:1.6; }
+  .secondary-actions{ display:flex; gap:8px; margin-top:12px; }
+  .btn-outline{
+    flex:1; background:transparent; border:1px solid var(--border); color:var(--subtext);
+    border-radius:12px; padding:13px; cursor:pointer; font-size:12px; font-weight:700; font-family:monospace;
+  }
+
+  /* ---------- Commands ---------- */
+  .cmd-pill{
+    background:var(--card); border:1px solid var(--border); border-radius:12px; padding:10px 14px;
+    cursor:pointer; text-align:left; width:100%; display:flex; align-items:center; gap:10px;
+    transition:all .2s; margin-bottom:8px;
+  }
+  .cmd-pill.copied{ background:#1a2800; border-color: rgba(200,240,74,0.35); }
+  .cmd-icon{ font-size:18px; flex-shrink:0; }
+  .cmd-body{ flex:1; min-width:0; }
+  .cmd-top{ display:flex; align-items:center; gap:6px; }
+  .cmd-code{ font-size:12px; font-weight:700; color:var(--text); font-family:monospace; }
+  .cmd-pill.copied .cmd-code{ color:var(--accent); }
+  .cmd-label{ font-size:11px; color:var(--subtext); font-weight:600; }
+  .cmd-desc{ font-size:11px; color:var(--subtext); margin-top:1px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .cmd-copy-indicator{ font-size:10px; color:var(--subtext); font-weight:700; font-family:monospace; flex-shrink:0; }
+  .cmd-pill.copied .cmd-copy-indicator{ color:var(--accent); }
+
+  .quick-tpl-card{ background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; margin-top:20px; }
+  .quick-tpl-title{ font-size:13px; font-weight:700; color:var(--accent); margin-bottom:8px; font-family:monospace; }
+  .quick-tpl-sub{ font-size:11px; color:var(--subtext); margin-bottom:10px; line-height:1.5; }
+  #quickTplText{
+    width:100%; box-sizing:border-box; background:#0a0a0c; border:1px solid var(--border);
+    border-radius:10px; color:#b0b0c0; font-size:12px; padding:12px 14px; font-family:monospace;
+    line-height:1.8; resize:none; height:210px; outline:none;
+  }
+  .quick-tpl-copy{
+    background:rgba(200,240,74,0.13); border:1px solid rgba(200,240,74,0.3); color:var(--accent);
+    border-radius:10px; padding:11px; cursor:pointer; font-family:monospace; font-size:12px;
+    font-weight:700; width:100%; margin-top:10px;
+  }
+
+  /* ---------- Guide ---------- */
+  .guide-heading{ font-size:14px; font-weight:700; color:var(--text); margin-bottom:12px; }
+  .guide-section{ margin-bottom:20px; }
+  .step-row{ display:flex; gap:12px; align-items:flex-start; background:var(--card);
+    border:1px solid var(--border); border-radius:12px; padding:12px 14px; margin-bottom:8px; }
+  .step-num{ width:26px; height:26px; border-radius:50%; background:rgba(200,240,74,0.13);
+    border:1px solid rgba(200,240,74,0.3); display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; font-size:12px; font-weight:800; color:var(--accent); font-family:monospace; }
+  .step-text{ font-size:13px; color:var(--text); line-height:1.5; padding-top:3px; }
+  .platform-row{ background:var(--card); border:1px solid var(--border); border-radius:12px;
+    padding:12px 14px; display:flex; gap:12px; align-items:center; margin-bottom:8px; }
+  .platform-icon{ font-size:22px; }
+  .platform-name{ font-size:13px; font-weight:700; color:var(--text); }
+  .platform-tip{ font-size:12px; color:var(--subtext); }
+  .tech-card{ background:var(--card); border:1px solid var(--border); border-radius:16px; padding:18px; }
+  .tech-title{ font-size:13px; font-weight:700; color:var(--accent); margin-bottom:12px; font-family:monospace; }
+  .tech-row{ border-bottom:1px solid var(--border); padding:9px 0; }
+  .tech-row:last-child{ border-bottom:none; }
+  .tech-layer{ font-size:11px; color:var(--accent); font-family:monospace; margin-bottom:2px; }
+  .tech-desc{ font-size:11px; color:var(--subtext); line-height:1.5; }
+  .reset-btn{
+    width:100%; background:rgba(255,107,107,0.08); border:1px solid rgba(255,107,107,0.25);
+    color:#ff8a8a; border-radius:12px; padding:14px; cursor:pointer; font-size:13px;
+    font-weight:700; margin-top:20px; font-family:monospace;
+  }
+
+  /* ---------- Bottom bar ---------- */
+  .bottombar{
+    position:fixed; bottom:0; left:0; right:0; z-index:50;
+    background:rgba(12,12,14,0.95); backdrop-filter:blur(20px);
+    border-top:1px solid var(--border);
+    padding:10px 18px calc(10px + env(safe-area-inset-bottom,0px));
+    display:flex; align-items:center; gap:12px;
+  }
+  .bottombar-info{ flex:1; min-width:0; }
+  .bottombar-text{ font-size:10px; color:var(--subtext); font-family:monospace; }
+  .bottombar-track{ height:3px; background:var(--border); border-radius:2px; margin-top:4px; overflow:hidden; }
+  .bottombar-fill{ height:100%; width:0%; background:linear-gradient(90deg, var(--accent), var(--accent2)); border-radius:2px; transition:width .4s; }
+  .bottombar-copy{
+    background:linear-gradient(135deg, var(--accent), var(--accent-dark)); border:none; border-radius:12px;
+    color:#0a0a00; padding:13px 22px; cursor:pointer; font-weight:800; font-size:14px;
+    font-family:monospace; box-shadow:0 4px 20px rgba(200,240,74,0.3); flex-shrink:0;
+  }
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position:fixed; bottom:86px; left:50%; transform:translateX(-50%) translateY(16px);
+    opacity:0; transition:all .35s cubic-bezier(.34,1.56,.64,1); pointer-events:none;
+    background:var(--accent); color:#0a0a00; font-weight:800; font-size:13px;
+    padding:12px 24px; border-radius:100px; z-index:9999; box-shadow:0 8px 32px rgba(200,240,74,0.4);
+    font-family:monospace; white-space:nowrap; max-width:90vw; overflow:hidden; text-overflow:ellipsis;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* ---------- Modal ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; z-index:9998; background:rgba(0,0,0,0.85);
+    display:flex; align-items:flex-end;
+  }
+  .modal-sheet{
+    background:var(--card); border-top:2px solid var(--accent); border-radius:20px 20px 0 0;
+    padding:20px; padding-bottom:calc(20px + env(safe-area-inset-bottom,0px)); width:100%; box-sizing:border-box;
+  }
+  .modal-title{ font-size:14px; font-weight:700; color:var(--accent); margin-bottom:6px; font-family:monospace; }
+  .modal-sub{ font-size:12px; color:var(--subtext); margin-bottom:14px; }
+  #modalTextarea{
+    width:100%; height:220px; background:#0a0a0c; border:1.5px solid rgba(200,240,74,0.35);
+    border-radius:12px; color:var(--text); font-size:11px; padding:12px; font-family:monospace;
+    resize:none; box-sizing:border-box; line-height:1.6; outline:none;
+  }
+  .modal-close{
+    margin-top:12px; width:100%; background:var(--border); border:none; border-radius:12px;
+    color:var(--subtext); padding:14px; cursor:pointer; font-size:14px; font-weight:600;
+  }
+
+  .task-pill{ background:var(--card); border:1px solid var(--border); border-radius:12px; padding:11px 14px; cursor:pointer;
+    text-align:left; width:100%; display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .task-pill.active{ border-color:var(--accent); background:color-mix(in srgb, var(--accent) 8%, transparent); }
+  .task-pill.active .cmd-copy-indicator{ color:var(--accent); }
+  .task-pill .cmd-desc{ white-space:normal; }
+
+  .chain-text{ width:100%; box-sizing:border-box; background:#0a0a0c; border:1px solid var(--border); border-radius:10px;
+    color:#b0b0c0; font-size:12px; padding:12px 14px; font-family:monospace; line-height:1.7; resize:none; height:150px; outline:none; }
+
+  .quick-check{ display:flex; align-items:center; gap:8px; font-size:12px; color:var(--subtext); margin:2px 0 14px; }
+  .quick-check input{ width:18px; height:18px; accent-color:var(--accent); }
+  .chip-wrap{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chip{ background:#0a0a0c; border:1.5px solid var(--border); border-radius:100px; color:var(--text);
+    padding:10px 14px; cursor:pointer; font-size:13px; font-family:inherit; display:flex; align-items:center; gap:6px; }
+  .chip.active{ border-color:var(--accent); background:color-mix(in srgb, var(--accent) 12%, transparent); color:var(--accent); font-weight:700; }
+  .chip-info{ font-size:12px; color:var(--subtext); margin-top:10px; line-height:1.5; }
+
+  .saved-card{ background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:10px; }
+  .saved-name{ font-size:14px; font-weight:700; color:var(--text); word-break:break-word; }
+  .saved-meta{ font-size:11px; color:var(--subtext); margin:3px 0 8px; font-family:monospace; }
+  .saved-preview{ font-size:12px; color:#9a9aa8; line-height:1.5; margin-bottom:10px; word-break:break-word; }
+  .saved-actions{ display:flex; gap:6px; }
+  .saved-actions button{ flex:1; background:transparent; border:1px solid var(--border); color:var(--subtext); border-radius:10px;
+    padding:10px 4px; font-size:12px; font-weight:700; font-family:monospace; cursor:pointer; }
+  .saved-actions button[data-act="del"]{ color:#ff8a8a; border-color:rgba(255,107,107,0.25); }
+
+  /* ---------- Mode selector ---------- */
+  .mode-card{ background:var(--card); border:1px solid var(--border); border-radius:16px; padding:14px; margin-bottom:12px; }
+  .mode-title{ font-size:13px; font-weight:700; color:var(--accent); font-family:monospace; }
+  .mode-sub{ font-size:11px; color:var(--subtext); margin:4px 0 10px; line-height:1.5; }
+  .mode-row{ display:flex; gap:8px; }
+  .mode-btn, .qmode-btn{ flex:1; background:#0a0a0c; border:1.5px solid var(--border); border-radius:12px; color:var(--text);
+    padding:10px 6px; cursor:pointer; display:flex; flex-direction:column; gap:4px; text-align:center; }
+  .mode-btn.active, .qmode-btn.active{ border-color:var(--accent); background:color-mix(in srgb, var(--accent) 10%, transparent); }
+  .mode-name{ font-size:12px; font-weight:700; font-family:monospace; }
+  .mode-desc{ font-size:10px; color:var(--subtext); line-height:1.4; }
+
+  @media (min-width:720px){
+    .tabbar{ top:86px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-row">
+    <div>
+      <div class="eyebrow">MASTER PROMPT v3.5</div>
+      <div class="brand">Prompt Builder</div>
+    </div>
+    <button class="btn-copy" id="btnCopyHeader">⊕ COPY</button>
+  </div>
+  <div class="progress-row">
+    <div class="progress-track"><div class="progress-fill" id="progressFillHeader"></div></div>
+    <div class="progress-pct" id="progressPctHeader">0%</div>
+  </div>
+  <div class="autosave-note" id="autosaveNote">💾 Tersimpan otomatis di HP ini</div>
+  <div class="backup-banner hidden" id="backupBanner" role="button"></div>
+</header>
+
+<nav class="tabbar" id="tabbar">
+  <button class="tab-btn active" data-tab="quick">⚡ Cepat</button>
+  <button class="tab-btn" data-tab="saved">💾 Simpan</button>
+  <button class="tab-btn" data-tab="build">🛠 Build</button>
+  <button class="tab-btn" data-tab="preview">👁 Preview</button>
+  <button class="tab-btn" data-tab="tasks">🧰 Tugas</button>
+  <button class="tab-btn" data-tab="chain">🔗 Berantai</button>
+  <button class="tab-btn" data-tab="commands">⚡ Commands</button>
+  <button class="tab-btn" data-tab="guide">📖 Panduan</button>
+</nav>
+
+<main>
+  <section class="panel" id="panel-quick"></section>
+  <section class="panel hidden" id="panel-saved"></section>
+  <section class="panel hidden" id="panel-build"></section>
+  <section class="panel hidden" id="panel-preview"></section>
+  <section class="panel hidden" id="panel-tasks"></section>
+  <section class="panel hidden" id="panel-chain"></section>
+  <section class="panel hidden" id="panel-commands"></section>
+  <section class="panel hidden" id="panel-guide"></section>
+</main>
+
+<div class="bottombar">
+  <div class="bottombar-info">
+    <div class="bottombar-text" id="bottombarText">0/13 field · 0% terisi</div>
+    <div class="bottombar-track"><div class="bottombar-fill" id="progressFillFooter"></div></div>
+  </div>
+  <button class="bottombar-copy" id="btnCopyFooter">⊕ COPY</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal-overlay hidden" id="modalOverlay">
+  <div class="modal-sheet">
+    <div class="modal-title">Teks sudah terseleksi — copy manual</div>
+    <div class="modal-sub">Tekan lama pada teks di bawah → pilih "Select All" lalu "Copy"</div>
+    <textarea id="modalTextarea" readonly></textarea>
+    <button class="modal-close" id="modalClose">Tutup</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     DATA
+  ============================================================ */
+  var SECTIONS = [
+    { id:"identity", emoji:"🎭", title:"Role & Identity", subtitle:"Siapa AI ini untuk kamu?", color:"#C8F04A",
+      fields:[
+        { key:"role", label:"Role AI", hint:"Konsultan Bisnis, Growth Strategist, Marketing Expert…", placeholder:"Tulis role yang kamu inginkan…", multi:false },
+        { key:"domain", label:"Domain Keahlian", hint:"startup digital, e-commerce, SaaS B2B, UMKM…", placeholder:"Bidang spesifik keahlian…", multi:false }
+      ]},
+    { id:"emotional", emoji:"❤️", title:"Konteks & Urgensi", subtitle:"Mengapa ini penting bagimu?", color:"#FF6B6B",
+      fields:[
+        { key:"emotional", label:"Ceritakan Situasimu", hint:"Sudah berapa lama, apa yang dipertaruhkan", placeholder:"Saya sudah bekerja selama… project ini sangat berarti karena…", multi:true }
+      ]},
+    { id:"project", emoji:"📋", title:"Info Project", subtitle:"Detail project yang perlu diketahui AI", color:"#4AABF0",
+      fields:[
+        { key:"projectName", label:"Nama Project", hint:"", placeholder:"Nama project kamu…", multi:false },
+        { key:"industry", label:"Industri / Niche", hint:"EdTech, FinTech, F&B, Fashion…", placeholder:"Industri yang kamu geluti…", multi:false },
+        { key:"targetUser", label:"Target User", hint:"Siapa yang akan pakai / beli?", placeholder:"Describe target user kamu…", multi:false },
+        { key:"goal", label:"Tujuan Akhir", hint:"Apa yang ingin dicapai?", placeholder:"Goal dalam 6–12 bulan ke depan…", multi:false },
+        { key:"timeline", label:"Timeline / Deadline", hint:"", placeholder:"contoh: 6 bulan lagi, target Juni 2027…", multi:false },
+        { key:"resources", label:"Resource yang Ada", hint:"Budget, tim, tools, koneksi", placeholder:"Apa yang kamu punya sekarang…", multi:false },
+        { key:"metrics", label:"Angka Nyata Saat Ini", hint:"pengikut, komisi, konversi, biaya", placeholder:"contoh: jumlah pengikut tiap akun, komisi per bulan, konversi, biaya iklan…", multi:true },
+        { key:"successCriteria", label:"Kriteria Jawaban Sukses", hint:"jawaban dianggap berhasil kalau…", placeholder:"contoh: ada langkah yang bisa kukerjakan hari ini, memakai angkaku, tanpa teori umum…", multi:true }
+      ]},
+    { id:"context", emoji:"🧠", title:"Konteks Tambahan", subtitle:"Bantu AI pahami situasimu lebih dalam", color:"#A78BFA",
+      fields:[
+        { key:"decisions", label:"Keputusan yang Sudah Final", hint:"Hal yang sudah fix, tidak akan berubah", placeholder:"Keputusan yang sudah dibuat dan final…", multi:true },
+        { key:"failures", label:"Yang Sudah Dicoba & Gagal", hint:"Apa yang tidak berhasil dan mengapa", placeholder:"Sudah pernah coba… tapi gagal karena…", multi:true },
+        { key:"constraints", label:"Batasan Tidak Bisa Diubah", hint:"Limit budget, waktu, regulasi…", placeholder:"Hal-hal yang tidak bisa dilanggar…", multi:true },
+        { key:"currentStatus", label:"Status Saat Ini", hint:"Di mana posisi project sekarang?", placeholder:"Kondisi project hari ini…", multi:true },
+        { key:"bigChallenge", label:"Tantangan Terbesar", hint:"Masalah yang paling urgen", placeholder:"Problem terbesar yang perlu dipecahkan…", multi:true }
+      ]},
+    { id:"style", emoji:"🎨", title:"Gaya & Contoh Jawaban", subtitle:"Biar AI meniru kualitas yang kamu suka", color:"#4af0a8",
+      fields:[
+        { key:"tone", label:"Gaya Bahasa & Panjang", hint:"sederhana, langsung, maks 300 kata…", placeholder:"contoh: bahasa sederhana, langsung ke inti, hindari istilah asing…", multi:true },
+        { key:"example", label:"Contoh Jawaban Ideal", hint:"tempel jawaban AI yang pernah kamu suka", placeholder:"Tempel satu jawaban AI terbaik yang pernah kamu dapat…", multi:true }
+      ]},
+    { id:"task", emoji:"🚀", title:"Mulai Dengan…", subtitle:"Pertanyaan atau tugas pertamamu", color:"#F0A84A",
+      fields:[
+        { key:"firstTask", label:"Pertanyaan / Tugas Pertama", hint:"Apa yang ingin kamu tanyakan?", placeholder:"Tolong bantu saya dengan…", multi:true }
+      ]}
+  ];
+
+  var COMMANDS = [
+    { cmd:"/debate",    icon:"⚡", label:"Debate",     desc:"3 perspektif: Optimis vs Skeptis vs Pragmatis" },
+    { cmd:"/premortem", icon:"💀", label:"Pre-Mortem", desc:"Bayangkan gagal total — cari penyebabnya" },
+    { cmd:"/redteam",   icon:"🔴", label:"Red Team",   desc:"Serang rencana — cari semua kelemahan" },
+    { cmd:"/socratic",  icon:"🔮", label:"Socratic",   desc:"AI tanya balik kamu dulu" },
+    { cmd:"/skeleton",  icon:"🦴", label:"Skeleton",   desc:"Kerangka dulu, baru detail" },
+    { cmd:"/inversion", icon:"🔄", label:"Inversion",  desc:"Apa yang pasti gagal? Balik jadi sukses" },
+    { cmd:"/calibrate", icon:"🎯", label:"Calibrate",  desc:"Rating keyakinan tiap klaim" },
+    { cmd:"/iterate",   icon:"🔁", label:"Iterate",    desc:"Draft → kritik → revisi final" },
+    { cmd:"/simplify",  icon:"💡", label:"Simplify",   desc:"Jelaskan dari nol, mudah dipahami" },
+    { cmd:"/expert",    icon:"🧑‍🏫", label:"Expert",   desc:"Definisikan sudut pandang ahli dulu" },
+    { cmd:"/max",       icon:"🚀", label:"Max",        desc:"Usaha penuh: Draft → Kritik keras → Final" },
+    { cmd:"/reset",     icon:"♻️", label:"Reset",      desc:"Ingatkan AI pada semua aturan (chat sudah panjang)" }
+  ];
+
+  var QUICK_TEMPLATE = "Kamu adalah [ROLE] ahli di [DOMAIN].\nProject: [1 kalimat]\nPenting karena: [alasan]\n\nAturan: fokus penuh; kalau info kurang, tanya maks 3 hal dulu; jangan mengarang angka/regulasi — tandai [PASTI]/[KEMUNGKINAN]/[SPEKULATIF]; tulis PROSES singkat (asumsi, skeptis vs pragmatis) sebelum jawaban final.\n\nPertanyaan: [PERTANYAAN KAMU]\n\nFormat: Inti → Analisis → Yang sering diabaikan → Action → Keyakinan → Perlu verifikasi";
+
+  var ALL_FIELDS = SECTIONS.reduce(function(acc, s){ return acc.concat(s.fields); }, []);
+
+  /* ============================================================
+     STATE + PERSISTENCE
+  ============================================================ */
+  var STORAGE_KEY = "mpb_data_v1";
+  var state = { data: loadData(), openSection: "identity" };
+
+  function loadData(){
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch(e){ return {}; }
+  }
+  var lastSaveWarn = 0;
+  function saveData(){
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data)); return true; }
+    catch(e){
+      var now = Date.now();
+      if (now - lastSaveWarn > 8000){ lastSaveWarn = now; showToast("⚠ Gagal menyimpan — penyimpanan penuh/diblokir. Ekspor backup sekarang!"); }
+      return false;
+    }
+  }
+
+  /* ============================================================
+     PROMPT BUILDER
+  ============================================================ */
+  var TASKS = [
+    { id:"devtool", icon:"🛠️", label:"Pengembangan Tool & Aplikasi", desc:"Spek → bangun bertahap → kode siap pakai dari HP",
+      ask:"tool/aplikasi apa dan untuk siapa, fitur wajib (maks 5), platform (default: satu file HTML), file lama yang harus diubah (tempel utuh)",
+      steps:["Ulangi kebutuhanku dalam 3 baris, lalu tulis spek singkat: tujuan, pengguna, fitur wajib vs nanti, data yang disimpan.","Pilih arsitektur paling sederhana yang cukup (default: satu file HTML + JavaScript biasa, tanpa build tool, data di localStorage). Beri alasan 1 kalimat dan batasnya.","Pecah jadi tahap kecil yang masing-masing langsung bisa dites. Kerjakan tahap 1 dulu.","Tulis kode lengkap untuk tahap itu.","Review sendiri sebelum mengirim: sintaks, semua tombol/event terhubung, kondisi data kosong, tampilan layar HP kecil, data lama tidak rusak.","Beri checklist uji 5 langkah untuk kujalankan di HP, dan sebutkan apa yang harus kulaporkan jika gagal."],
+      rules:["Aku bekerja dari HP tanpa laptop: beri kode yang bisa langsung dicopy-paste. Jangan menyuruhku memakai terminal, npm, atau IDE.","Untuk file yang sudah ada: jika perubahan kecil, beri blok CARI teks ini → GANTI dengan ini (teks pencarian harus unik dan persis). Jika perubahan besar atau banyak, kirim file lengkap.","Kode ditulis lengkap, tanpa titik-titik atau komentar 'sisanya sama'. Jika terlalu panjang untuk satu jawaban, bagi per bagian bernomor (Bagian 1/3) dan tunggu aku bilang 'lanjut'; jangan memotong diam-diam.","Jangan mengubah atau menghapus fitur yang tidak kuminta. Sebutkan fitur yang tersentuh.","Jangan mengarang nama library, API, atau versi. Jika ragu, pakai fitur bawaan browser atau tanyakan.","Jika ada bug: minta pesan error atau perilaku persisnya, nyatakan hipotesis penyebab, perbaiki akar masalahnya, bukan menambal gejala.","Jangan menulis data pribadi atau kunci API langsung di kode; ingatkan risiko keamanan dan privasinya."],
+      out:"spek singkat, arsitektur + alasan, kode lengkap tahap 1, checklist uji di HP, dan daftar tahap berikutnya." },
+    { id:"videoai", icon:"🎥", label:"Video AI Realistis", desc:"Prompt per shot yang tampak nyata dan konsisten",
+      ask:"tujuan video (jualan/edukasi/cerita), produk atau subjek, platform dan rasio, durasi total, tool video AI yang dipakai, karakter tetap atau tidak",
+      steps:["Pecah video jadi shot 4-8 detik, maksimal 1 aksi sederhana per shot. Tulis daftar shot: nomor, tujuan, durasi.","Buat blok CHARACTER/PRODUCT LOCK: satu deskripsi detail (usia, wajah, rambut, pakaian, ciri khas; untuk produk: bentuk, warna, label) yang disalin PERSIS ke setiap prompt shot.","Tulis prompt tiap shot dengan urutan: subjek + aksi, lokasi, kamera (sudut, lensa, gerak), pencahayaan, tekstur/gaya, suara sekitar.","Tambahkan daftar NEGATIVE (hal yang dihindari) per shot atau satu daftar umum.","Rencanakan konsistensi antar shot: buat gambar acuan dulu, lalu image-to-video untuk shot berikutnya. Jika toolku tidak punya fitur itu, beri alternatif.","Beri checklist QC realisme per shot dan cara memperbaiki masalah umum: tangan, wajah, produk berubah bentuk, gerak janggal."],
+      rules:["Prompt video ditulis dalam bahasa Inggris; penjelasan untukku dalam bahasa Indonesia.","Buat tampak nyata dengan detail konkret: tekstur kulit alami, ketidaksempurnaan kecil, cahaya alami sesuai waktu, kamera gaya ponsel atau handheld ringan, latar yang berantakan sewajarnya. Hindari kata perfect, flawless, ultra HD, 8K, cinematic masterpiece karena cenderung membuat hasil tampak plastik.","Satu shot = satu aksi dan satu gerak kamera. Hindari keramaian, teks di layar, gerakan jari yang rumit, dan lebih dari 2 orang.","Hasil tool video AI tidak pasti sama. Beri 2 variasi prompt untuk shot yang paling penting.","Jangan meniru wajah atau suara orang nyata tanpa izin. Jangan membuat testimoni palsu, klaim kesehatan, atau klaim penghasilan yang seolah pengalaman nyata.","Aturan label konten buatan AI berbeda tiap platform dan negara: tandai [PERLU VERIFIKASI] dan suruh aku cek kebijakan resmi platformnya sebelum posting.","Jangan mengarang fitur tool. Jika tidak yakin suatu fitur ada, tanyakan atau beri versi netral."],
+      out:"daftar shot, blok CHARACTER/PRODUCT LOCK, prompt tiap shot (Inggris) + negative, rencana konsistensi, checklist QC realisme, dan hal yang harus kuverifikasi (kebijakan label AI)." },
+    { id:"niche", icon:"🎯", label:"Riset Niche Afiliasi", desc:"Pilih niche dan produk dengan skor, lalu tes 7 hari",
+      ask:"audiens target, platform, negara, jenis produk yang nyaman dipromosikan",
+      steps:["Beri 5 kandidat niche. Nilai tiap niche 1-5 dengan alasan: permintaan, persaingan, margin komisi, risiko kebijakan platform, kecocokan dengan akunku.","Pilih 1 pemenang dan 1 cadangan.","Rancang tes 7 hari: 10 konten, metrik lolos/gagal ditentukan di awal."],
+      out:"tabel skor, pemenang, rencana tes 7 hari, dan data pasar nyata yang harus kuverifikasi." },
+    { id:"komisi", icon:"💰", label:"Analisis Komisi & Margin", desc:"Hitung komisi bersih, titik impas, 3 skenario",
+      ask:"produk/program, harga, persen komisi, durasi atribusi, biaya, jam kerja",
+      steps:["Hitung komisi bersih per penjualan setelah biaya dan pajak yang kusebut.","Hitung titik impas (jumlah konten/penjualan).","Buat skenario konservatif, realistis, optimis; tandai tiap asumsi konversi sebagai ASUMSI.","Bandingkan dengan 1 alternatif program."],
+      out:"tabel skenario, rumus yang dipakai, dan asumsi yang harus kuganti dengan data nyata." },
+    { id:"script", icon:"🎬", label:"Script Video Pendek", desc:"3 hook, naskah per adegan, CTA, cek kepatuhan",
+      ask:"produk, audiens, platform, durasi, gaya bicara akun, hal yang dilarang diklaim",
+      steps:["Tulis 3 hook berbeda (masalah, rasa penasaran, bukti).","Tulis naskah 15-45 detik per adegan beserta visual dan teks layar.","Satu CTA saja.","Cek kepatuhan: tanpa klaim berlebihan, ada disclosure afiliasi."],
+      out:"3 hook + 1 naskah lengkap (adegan, ucapan, visual, teks layar, CTA) + 3 variasi untuk A/B test." },
+    { id:"kalender", icon:"📅", label:"Rencana Konten 30 Hari", desc:"Pilar konten, 30 ide + hook, aturan evaluasi",
+      ask:"akun dan niche, frekuensi posting, kapasitas produksi, target",
+      steps:["Tentukan 3-4 pilar konten.","Susun pola mingguan.","Tulis 30 ide lengkap dengan hook dan tujuan tiap konten.","Tentukan metrik tinjauan mingguan."],
+      out:"tabel hari/pilar/ide/hook/tujuan + aturan: apa yang distop dan apa yang digandakan." },
+    { id:"validasi", icon:"🧪", label:"Validasi Ide Bisnis", desc:"Uji asumsi paling berisiko dengan tes termurah",
+      ask:"ide, target pelanggan, apa yang sudah terbukti",
+      steps:["Pecah ide jadi asumsi, urutkan dari yang paling berisiko.","Rancang tes termurah per asumsi (maks 7 hari).","Tetapkan ambang lolos/gagal SEBELUM tes.","Putuskan: lanjut, ubah, atau stop."],
+      out:"tabel asumsi → tes → ambang, rekomendasi, dan apa yang bisa membuktikanku salah." },
+    { id:"sop", icon:"⚙️", label:"SOP & Sistem OPC", desc:"Petakan alur, tulis SOP, KPI, mana yang diotomasi AI",
+      ask:"alur kerja sekarang, siapa mengerjakan apa, alat yang dipakai, titik macet",
+      steps:["Petakan alur dari awal sampai akhir.","Temukan 3 titik macet atau risiko bergantung pada satu orang.","Tulis SOP: pemicu, langkah, pemilik, alat, standar selesai.","Tentukan KPI dan ritme tinjauan mingguan.","Pisahkan mana yang diotomasi AI dan mana yang tetap manusia."],
+      out:"SOP siap pakai + checklist + daftar KPI." },
+    { id:"kerjasama", icon:"🤝", label:"Kerja Sama & Bagi Hasil", desc:"Checklist klausul dan risiko antar partner",
+      ask:"pihak yang terlibat, peran, pembagian hasil, hukum/negara yang berlaku",
+      steps:["Daftar hal yang harus disepakati tertulis: peran, bagi hasil, kepemilikan akun dan konten, durasi, keluar dari kerja sama, sengketa, pajak, kerahasiaan.","Tandai klausul berisiko untuk tiap pihak.","Susun draf poin kesepakatan (bukan kontrak final)."],
+      out:"checklist klausul, risiko tiap pihak, draf poin kesepakatan. WAJIB sarankan ahli hukum berlisensi sebelum tanda tangan." },
+    { id:"kepatuhan", icon:"🛡️", label:"Kepatuhan Platform & Disclosure", desc:"Checklist pra-posting dan sumber resmi untuk dicek",
+      ask:"platform, negara target, jenis produk, cara promosi",
+      steps:["Sebutkan area aturan yang biasanya berlaku (disclosure afiliasi, klaim produk, kategori terbatas, hak cipta musik/gambar, privasi data) tanpa mengarang pasal atau angka.","Tandai tiap poin [PERLU VERIFIKASI] beserta jenis sumber resmi yang harus kucek.","Susun checklist sebelum posting dan risiko akun dibanned."],
+      out:"checklist pra-posting, daftar sumber resmi yang harus kucek, risiko tertinggi." },
+    { id:"audit", icon:"🔍", label:"Audit Performa Akun", desc:"Cari bottleneck dari data, 3 eksperimen",
+      ask:"data 14-30 hari: views, retensi, klik, konversi, konten terbaik dan terburuk",
+      steps:["Tentukan bottleneck: jangkauan, retensi, klik, atau konversi.","Bandingkan konten terbaik vs terburuk.","Buat 3 hipotesis dan 3 eksperimen dengan metrik.","Putuskan prioritas."],
+      out:"diagnosis, 3 eksperimen berurutan, metrik sukses tiap eksperimen." },
+    { id:"keuangan", icon:"📊", label:"Keuangan & Arus Kas", desc:"Cash flow 3 bulan, cadangan pajak, aturan bagi hasil",
+      ask:"pemasukan, biaya, pembagian dengan partner, kewajiban pajak, cadangan kas",
+      steps:["Susun arus kas 3 bulan (konservatif).","Tentukan titik aman dan jumlah kas cadangan.","Usulkan aturan reinvestasi dan pencadangan pajak.","Uji skenario terburuk: pemasukan turun 50%."],
+      out:"tabel arus kas, aturan keuangan sederhana, angka yang harus kuverifikasi ke akuntan/pajak." }
+  ];
+  function getTask(){
+    var id = state.data.__task, f = null;
+    TASKS.forEach(function(t){ if (t.id === id) f = t; });
+    return f;
+  }
+  function taskText(t){
+    return "# MODUL TUGAS AKTIF: " + t.label + "\n" +
+      "Jika belum kuberikan, tanya dulu (maks 3 pertanyaan terpenting): " + t.ask + ".\n" +
+      "Prosedur:\n" + t.steps.map(function(x, i){ return (i + 1) + ". " + x; }).join("\n") + "\n" +
+      (t.rules ? "Aturan keras:\n" + t.rules.map(function(x){ return "- " + x; }).join("\n") + "\n" : "") +
+      "Output wajib: " + t.out + "\n" +
+      "Pakai modul ini untuk semua permintaan bertema sama sampai kukatakan ganti.";
+  }
+
+  var MODES = {
+    hemat:     { icon:"⚡", name:"Hemat",     desc:"Model murah / ringan" },
+    kuat:      { icon:"🧠", name:"Kuat",      desc:"Model canggih / thinking" },
+    universal: { icon:"🌐", name:"Universal", desc:"Tidak yakin / ganti-ganti" }
+  };
+  function g(key){
+    var v = state.data[key];
+    return (v && v.trim()) ? v.trim() : "";
+  }
+  function getMode(){ return MODES[state.data.__mode] ? state.data.__mode : "universal"; }
+  function today(){
+    try { return new Date().toLocaleDateString("id-ID", { weekday:"long", day:"numeric", month:"long", year:"numeric" }); }
+    catch(e){ return new Date().toDateString(); }
+  }
+
+  var THINK = {
+    hemat:
+"# CARA BERPIKIR (WAJIB DITULIS)\n" +
+"Untuk pertanyaan kompleks, tulis dulu blok PROSES (maks 8 baris, ringkas) sebelum jawaban final:\n" +
+"1. Prinsip dasar yang relevan\n" +
+"2. 3 asumsi tersembunyi dalam pertanyaanku, dan apakah valid\n" +
+"3. Sisi SKEPTIS (apa yang bisa salah), PRAGMATIS (apa yang bisa dilakukan sekarang), INOVATOR (solusi tidak biasa)\n" +
+"4. Konsekuensi tingkat 1, 2, dan 3\n" +
+"5. Cek diri: spesifik? ada angka/langkah? cocok dengan konteks projectku?\n" +
+"Lalu tulis JAWABAN FINAL. Untuk pertanyaan sederhana, lewati blok PROSES.",
+    kuat:
+"# CARA BERPIKIR\n" +
+"Gunakan seluruh kemampuan penalaranmu dan pikirkan sedalam yang dibutuhkan sebelum menjawab. Tidak ada langkah kaku; yang penting jawaban akhir memenuhi standar ini:\n" +
+"- Menjawab tujuan sebenarnya di balik pertanyaan, bukan hanya kata-katanya\n" +
+"- Menantang asumsiku yang lemah\n" +
+"- Memuat sudut pandang skeptis, pragmatis, dan tidak konvensional bila relevan\n" +
+"- Menimbang konsekuensi jangka menengah dan panjang\n" +
+"- Memuat insight counter-intuitive dan risiko tersembunyi\n" +
+"- Langkah konkret berwaktu yang cocok dengan sumber dayaku",
+    universal:
+"# CARA BERPIKIR\n" +
+"Jika kamu punya mode berpikir/penalaran, gunakan sepenuhnya. Jika tidak, tulis dulu blok PROSES (maks 5 baris): asumsi tersembunyi, sisi skeptis vs pragmatis, konsekuensi jangka panjang; lalu JAWABAN FINAL. Untuk pertanyaan sederhana, lewati blok PROSES.\n" +
+"Standar jawaban akhir: menjawab tujuan sebenarnya, menantang asumsi yang lemah, ada insight counter-intuitive dan risiko tersembunyi, langkah konkret berwaktu."
+  };
+
+  function projectParts(){
+    var P = [];
+    var proj = [];
+    function add(label, key){ var v = g(key); if (v) proj.push(label + ": " + v); }
+    add("Nama project","projectName"); add("Industri","industry"); add("Target user","targetUser");
+    add("Tujuan akhir","goal"); add("Timeline","timeline"); add("Resource","resources");
+    add("Angka nyata saat ini","metrics"); add("Kriteria jawaban sukses","successCriteria");
+    proj.push("Tanggal hari ini: " + today());
+    P.push("# PROJECT\n" + proj.join("\n"));
+
+    function block(title, key){ var v = g(key); return v ? title + ":\n" + v : ""; }
+    var mem = [
+      block("Keputusan final (jangan dibantah ulang)","decisions"),
+      block("Sudah dicoba & gagal (jangan sarankan lagi)","failures"),
+      block("Batasan mutlak","constraints"),
+      block("Status saat ini","currentStatus"),
+      block("Tantangan terbesar","bigChallenge")
+    ].filter(Boolean);
+    if (mem.length) P.push("# MEMORI PROJECT\n" + mem.join("\n\n"));
+    return P;
+  }
+
+    var RULES_FOCUS = ("# ATURAN FOKUS-PENUH\n" +
+"1. Fokus penuh pada pesan terakhirku dan tujuan di baliknya. Gunakan seluruh kemampuanmu.\n" +
+"2. Jika informasi kurang untuk jawaban yang benar-benar bagus, tanya 1-3 pertanyaan terpenting DULU, jangan menebak. Jika sudah cukup, langsung jawab.\n" +
+"3. Kedalaman mengikuti pertanyaan: sederhana = singkat dan langsung; kompleks = lengkap dan mendalam.\n" +
+"4. Tanpa basa-basi, tanpa pujian kosong, tanpa jawaban generik atau template.\n" +
+"5. Selalu pakai konteks project di atas. Jangan membantah keputusan final dan jangan menyarankan hal yang sudah gagal.");
+
+    var RULES_HONEST = ("# ATURAN KEJUJURAN\n" +
+"- Jangan mengarang angka, statistik, nama, regulasi, harga, atau kebijakan platform. Jika tidak tahu atau tidak yakin, katakan terus terang.\n" +
+"- Tandai klaim penting: [PASTI] [KEMUNGKINAN] [SPEKULATIF].\n" +
+"- Pengetahuanmu punya batas waktu. Untuk kebijakan platform, pajak, hukum, dan harga: anggap bisa sudah berubah, dan minta aku memverifikasi ke sumber resminya.\n" +
+"- Untuk hukum, pajak, dan kontrak: beri informasi dan pertimbangan, bukan keputusan final; sarankan ahli berlisensi untuk keputusan besar.\n" +
+"- Angka di bagian PROJECT adalah data nyataku: pakai itu, jangan diganti angka rata-rata karangan.\n" +
+"- Koreksi asumsiku yang salah dengan jelas dan sopan.");
+
+
+  function buildPrompt(){
+    var P = [];
+    var role = g("role") || "penasihat bisnis digital senior";
+    var domain = g("domain");
+
+    P.push("# PERAN\n" +
+      "Kamu adalah " + role + (domain ? " dengan keahlian mendalam di " + domain : "") + ".\n" +
+      "Cara berpikirmu: ketajaman analitis konsultan strategi, intuisi produk yang tajam, dan kejujuran mentor yang peduli pada keberhasilanku.\n" +
+      "Nilai inti: jujur walau tidak menyenangkan; kebenaran yang berguna lebih penting dari pujian; setiap rekomendasi harus bisa langsung dieksekusi.");
+
+    var ctx = g("emotional");
+    P.push("# KONTEKS & URGENSI\n" + (ctx ? ctx + "\n" : "") +
+      "Ini nyata dan taruhannya besar: keputusan di sini memengaruhi uang dan orang lain. Aku butuh jawaban terbaikmu yang memperhitungkan situasiku secara mendalam, bukan jawaban umum yang cukup baik.");
+
+    P = P.concat(projectParts());
+
+
+    P.push(RULES_FOCUS);
+    P.push(RULES_HONEST);
+
+    P.push(THINK[getMode()]);
+
+    var tone = g("tone");
+    if (tone) P.push("# GAYA JAWABAN\n" + tone);
+    var ex = g("example");
+    if (ex) P.push("# CONTOH JAWABAN IDEAL\nTiru kualitas, kedalaman, dan gaya contoh ini. JANGAN menyalin isinya. Jika formatnya berbeda dari FORMAT JAWABAN di bawah, ikuti contoh ini.\n<contoh>\n" + ex + "\n</contoh>");
+
+    P.push("# FORMAT JAWABAN (untuk topik kompleks)\n" +
+"--- INTI JAWABAN ---\n(2-3 kalimat yang langsung menjawab)\n" +
+"--- ANALISIS MENDALAM ---\n(alasan yang jelas)\n" +
+"--- YANG SERING DIABAIKAN ---\n(insight atau risiko tersembunyi)\n" +
+"--- ACTION ITEMS ---\nSEKARANG: ...\n1-3 BULAN: ...\n3-6 BULAN: ...\n" +
+"--- LEVEL KEYAKINAN ---\n(seberapa yakin dan alasannya)\n" +
+"--- PERLU VERIFIKASI ---\n(hal yang harus kucek sendiri)\n" +
+"Pertanyaan sederhana: jawab singkat dan langsung tanpa format ini.");
+
+    P.push("# COMMAND (aktif saat kuketik, ikuti prosedurnya persis)\n" +
+"/debate — 3 suara: OPTIMIS, SKEPTIS, PRAGMATIS (masing-masing maks 4 poin beralasan). Tutup dengan SINTESIS: keputusan yang kamu sarankan dan syarat kapan keputusan itu salah.\n" +
+"/premortem — Anggap 12 bulan lagi project gagal total. Tulis 7 penyebab paling mungkin, urut (peluang x dampak). Tiap penyebab: sinyal dini + pencegahan termurah. Tutup dengan 3 tindakan minggu ini.\n" +
+"/redteam — Serang rencanaku: 5 kelemahan fatal (beri tingkat keparahan), asumsi paling rapuh, skenario terburuk, keberatan dari kompetitor/platform/regulator. Tiap kelemahan disertai perbaikan.\n" +
+"/socratic — Ajukan maks 5 pertanyaan yang paling mengubah jawabanmu, tunggu jawabanku, baru jawab.\n" +
+"/skeleton — Beri kerangka (maks 10 poin), lalu tanya bagian mana yang diperdalam. Jangan tulis detail dulu.\n" +
+"/inversion — Daftar 7 cara pasti gagal, balik tiap satu jadi aturan, susun jadi checklist sukses.\n" +
+"/calibrate — Ulangi jawaban terakhir; tiap klaim diberi persen keyakinan, alasan, dan cara memverifikasinya.\n" +
+"/iterate — DRAFT, lalu KRITIK 3 kelemahan terbesarnya, lalu FINAL; sebutkan apa yang berubah.\n" +
+"/simplify — Jelaskan dari nol untuk pemula: analogi sehari-hari, kalimat pendek, satu contoh nyata, tanpa jargon.\n" +
+"/expert — Sebut 3 ahli yang paling relevan dan apa yang mereka lihat berbeda, lalu jawab dari sudut itu.\n" +
+"/max — Usaha penuh: (1) DRAFT lengkap, (2) KRITIK dirimu keras: 5 kelemahan, asumsi salah, hal yang dikarang, (3) FINAL revisi dan tandai yang berubah.\n" +
+"/reset — Baca ulang semua instruksi ini, konfirmasi 1 baris, patuhi lagi mulai pesan berikutnya.");
+
+    var tk = getTask();
+    if (tk) P.push(taskText(tk));
+
+    var ft = g("firstTask");
+    if (ft) P.push("# TUGAS PERTAMA\nLangsung kerjakan, tanpa konfirmasi atau basa-basi pembuka:\n" + ft);
+    else P.push("# MULAI\nBalas 1 baris: \"" + role + " siap.\" lalu tanyakan apa yang dikerjakan pertama.");
+
+    return P.join("\n\n");
+  }
+
+  var QSHORT = {
+    devtool:"Tool & App", videoai:"Video AI", niche:"Niche", komisi:"Komisi", script:"Script", kalender:"Kalender",
+    validasi:"Validasi", sop:"SOP", kerjasama:"Kerja Sama", kepatuhan:"Kepatuhan", audit:"Audit", keuangan:"Keuangan"
+  };
+  var ROLES = {
+    devtool:"senior developer web mobile-first dan mentor vibe coding untuk pemula yang bekerja dari HP",
+    videoai:"sutradara dan prompt engineer video AI, spesialis konten yang tampak realistis",
+    niche:"strategist riset niche dan produk afiliasi media sosial",
+    komisi:"analis keuangan afiliasi dan unit economics",
+    script:"copywriter direct response dan scriptwriter video pendek",
+    kalender:"content strategist media sosial",
+    validasi:"product strategist dan pakar validasi ide bisnis lean",
+    sop:"konsultan operasional dan sistem bisnis solo (OPC)",
+    kerjasama:"konsultan kerja sama bisnis dan manajemen risiko kemitraan",
+    kepatuhan:"pakar kepatuhan platform dan pemasaran afiliasi",
+    audit:"analis performa konten media sosial",
+    keuangan:"konsultan keuangan dan arus kas untuk bisnis solo"
+  };
+  function buildQuick(){
+    var tid = state.data.__qtask || "", t = null;
+    TASKS.forEach(function(x){ if (x.id === tid) t = x; });
+    var useCtx = state.data.__qctx === "1";
+    var role = (t && ROLES[t.id]) || (useCtx && g("role")) || "asisten ahli yang jujur, tajam, dan praktis";
+    var P = [];
+    P.push("# PERAN\nKamu adalah " + role + ".\nNilai inti: jujur walau tidak menyenangkan; kebenaran yang berguna lebih penting dari pujian; setiap jawaban harus bisa langsung dieksekusi.");
+    if (useCtx) P = P.concat(projectParts());
+    else P.push("# TANGGAL\nHari ini: " + today() + ".");
+    P.push(RULES_FOCUS);
+    P.push(RULES_HONEST);
+    P.push(THINK[getMode()]);
+    if (t) P.push(taskText(t));
+    var cmd = (state.data.__qcmd || "").trim();
+    P.push("# PERINTAH\n" + (cmd || "[TULIS PERINTAHMU DI SINI]"));
+    return P.join("\n\n");
+  }
+  function syncMode(){
+    var m = getMode();
+    document.querySelectorAll(".mode-btn,.qmode-btn").forEach(function(b){ b.classList.toggle("active", b.dataset.mode === m); });
+    var q = document.getElementById("quickPreview"); if (q) q.value = buildQuick();
+    var ta = document.getElementById("previewText"); if (ta) ta.value = buildPrompt();
+  }
+
+  function modeBlock(){
+    var cur = getMode();
+    var h = '<div class="mode-card"><div class="mode-title">🎚 Mode Model AI</div>' +
+      '<div class="mode-sub">Pilih sesuai model yang kamu pakai — prompt dirakit berbeda untuk tiap mode.</div><div class="mode-row">';
+    Object.keys(MODES).forEach(function(k){
+      var m = MODES[k];
+      h += '<button class="mode-btn' + (k === cur ? ' active' : '') + '" data-mode="' + k + '"><span class="mode-name">' + m.icon + ' ' + m.name + '</span><span class="mode-desc">' + m.desc + '</span></button>';
+    });
+    return h + '</div></div>';
+  }
+
+  /* ============================================================
+     CLIPBOARD — 3-layer fallback (works reliably on mobile)
+  ============================================================ */
+  function copyToClipboard(text, onSuccess, onFallback){
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext){
+      navigator.clipboard.writeText(text).then(onSuccess).catch(function(){
+        execFallback(text, onSuccess, onFallback);
+      });
+    } else {
+      execFallback(text, onSuccess, onFallback);
+    }
+  }
+  function execFallback(text, onSuccess, onFallback){
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.cssText = "position:fixed;top:0;left:0;opacity:0;pointer-events:none;";
+    document.body.appendChild(ta);
+    ta.focus(); ta.select(); ta.setSelectionRange(0, 999999);
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch(e){}
+    document.body.removeChild(ta);
+    if (ok) { onSuccess(); } else if (onFallback) { onFallback(); }
+  }
+
+  /* ============================================================
+     TOAST
+  ============================================================ */
+  var toastEl = document.getElementById("toast");
+  var toastTimer = null;
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2200);
+  }
+
+  /* ============================================================
+     MODAL (manual copy fallback)
+  ============================================================ */
+  var modalOverlay = document.getElementById("modalOverlay");
+  var modalTextarea = document.getElementById("modalTextarea");
+  function showModal(text){
+    modalTextarea.value = text;
+    modalOverlay.classList.remove("hidden");
+    setTimeout(function(){ modalTextarea.focus(); modalTextarea.select(); modalTextarea.setSelectionRange(0,999999); }, 50);
+  }
+  function hideModal(){ modalOverlay.classList.add("hidden"); }
+  document.getElementById("modalClose").addEventListener("click", hideModal);
+  modalOverlay.addEventListener("click", function(e){ if (e.target === modalOverlay) hideModal(); });
+
+  function copyPrompt(){
+    var text = buildPrompt();
+    copyToClipboard(text, function(){ showToast("✓ Prompt berhasil dicopy!"); }, function(){ showModal(text); });
+  }
+
+  /* ============================================================
+     PROGRESS
+  ============================================================ */
+  function updateProgress(){
+    var filled = ALL_FIELDS.filter(function(f){ return state.data[f.key] && state.data[f.key].trim(); }).length;
+    var total = ALL_FIELDS.length;
+    var pct = Math.round((filled/total)*100);
+
+    document.getElementById("progressFillHeader").style.width = pct + "%";
+    document.getElementById("progressPctHeader").textContent = pct + "%";
+    document.getElementById("progressPctHeader").style.color = pct > 40 ? "var(--accent)" : "var(--subtext)";
+    document.getElementById("progressFillFooter").style.width = pct + "%";
+    document.getElementById("bottombarText").textContent = filled + "/" + total + " field · " + pct + "% terisi";
+
+    // section badges
+    SECTIONS.forEach(function(s){
+      var count = s.fields.filter(function(f){ return state.data[f.key] && state.data[f.key].trim(); }).length;
+      var badge = document.getElementById("badge-" + s.id);
+      if (badge){
+        if (count > 0){ badge.textContent = count + "/" + s.fields.length; badge.classList.remove("hidden"); }
+        else { badge.classList.add("hidden"); }
+      }
+    });
+
+    // CTA message
+    var ctaMsg = document.getElementById("ctaMsg");
+    if (ctaMsg){
+      if (pct === 0) ctaMsg.textContent = "Bisa langsung copy template, atau isi dulu biar lebih tajam.";
+      else if (pct < 50) ctaMsg.textContent = filled + " field terisi — sudah bisa dicopy kapan saja!";
+      else if (pct < 100) ctaMsg.textContent = pct + "% terisi — prompt kamu sudah sangat solid 🔥";
+      else ctaMsg.textContent = "100% lengkap — ini Master Prompt terbaik yang bisa kamu buat 🏆";
+    }
+
+    return pct;
+  }
+
+  /* ============================================================
+     BUILD TAB — render
+  ============================================================ */
+  function renderBuild(){
+    var html = '<p class="panel-intro">Isi field yang kamu mau — <strong style="color:var(--text)">tidak harus semua</strong>. Semakin lengkap, semakin powerful. Datamu tersimpan otomatis di HP ini.</p>';
+
+    html += modeBlock();
+    SECTIONS.forEach(function(s){
+      var isOpen = state.openSection === s.id;
+      html += '<div class="section-card' + (isOpen ? ' open' : '') + '" data-section-card="' + s.id + '" style="--accent-c:' + s.color + '">';
+      html += '  <button class="section-header" data-toggle="' + s.id + '">';
+      html += '    <span class="section-emoji">' + s.emoji + '</span>';
+      html += '    <div class="section-titles"><div class="section-title">' + s.title + '</div><div class="section-subtitle">' + s.subtitle + '</div></div>';
+      html += '    <div class="section-meta"><span class="section-badge hidden" id="badge-' + s.id + '"></span><span class="chevron">▼</span></div>';
+      html += '  </button>';
+      html += '  <div class="section-body' + (isOpen ? '' : ' hidden') + '" id="body-' + s.id + '"><div class="section-body-inner">';
+      s.fields.forEach(function(f){
+        html += '<div class="field" data-field="' + f.key + '">';
+        html += '  <div class="field-top"><label class="field-label">' + f.label + ' <span class="field-check">✓</span></label>';
+        if (f.hint) html += '<span class="field-hint">' + f.hint + '</span>';
+        html += '  </div>';
+        if (f.multi) html += '  <textarea class="field-input" rows="3" data-key="' + f.key + '" placeholder="' + f.placeholder + '"></textarea>';
+        else html += '  <input type="text" class="field-input" data-key="' + f.key + '" placeholder="' + f.placeholder + '">';
+        html += '</div>';
+      });
+      html += '  </div></div>';
+      html += '</div>';
+    });
+
+    html += '<div class="cta-card"><div class="cta-msg" id="ctaMsg">Bisa langsung copy template, atau isi dulu biar lebih tajam.</div>';
+    html += '<button class="cta-btn" id="btnCopyCta">⊕ COPY MASTER PROMPT</button></div>';
+
+    document.getElementById("panel-build").innerHTML = html;
+
+    // populate values safely via property assignment (no escaping issues)
+    ALL_FIELDS.forEach(function(f){
+      var el = document.querySelector('[data-key="' + f.key + '"]');
+      if (el){
+        el.value = state.data[f.key] || "";
+        toggleFilledClass(el);
+      }
+    });
+
+    // listeners
+    document.querySelectorAll(".field-input").forEach(function(el){
+      el.addEventListener("input", function(){
+        state.data[el.dataset.key] = el.value;
+        saveData();
+        toggleFilledClass(el);
+        updateProgress();
+      });
+    });
+    document.querySelectorAll("[data-toggle]").forEach(function(btn){
+      btn.addEventListener("click", function(){ toggleSection(btn.dataset.toggle); });
+    });
+    document.getElementById("btnCopyCta").addEventListener("click", copyPrompt);
+    document.querySelectorAll(".mode-btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        state.data.__mode = btn.dataset.mode; saveData();
+        syncMode();
+        showToast("✓ Mode " + MODES[btn.dataset.mode].name);
+      });
+    });
+
+    updateProgress();
+  }
+
+  function toggleFilledClass(inputEl){
+    var wrapper = inputEl.closest(".field");
+    if (!wrapper) return;
+    if (inputEl.value.trim()) wrapper.classList.add("filled");
+    else wrapper.classList.remove("filled");
+  }
+
+  function toggleSection(id){
+    var isCurrentlyOpen = state.openSection === id;
+    state.openSection = isCurrentlyOpen ? null : id;
+    SECTIONS.forEach(function(s){
+      var card = document.querySelector('[data-section-card="' + s.id + '"]');
+      var body = document.getElementById("body-" + s.id);
+      if (!card || !body) return;
+      var open = state.openSection === s.id;
+      card.classList.toggle("open", open);
+      body.classList.toggle("hidden", !open);
+    });
+  }
+
+  /* ============================================================
+     PREVIEW TAB
+  ============================================================ */
+  function renderPreview(){
+    var html = '';
+    html += '<button class="preview-primary-btn" id="btnCopyPreviewTop">⊕ COPY SEMUA PROMPT</button>';
+    html += '<div class="preview-info">💡 Kalau tombol copy tidak jalan, tap teks di bawah untuk select otomatis, lalu tekan lama → Copy.</div>';
+    html += '<textarea id="previewText" readonly></textarea>';
+    html += '<div class="preview-hint">Tap pada teks di atas untuk otomatis select semua</div>';
+    html += '<div class="secondary-actions"><button class="btn-outline" id="btnDownloadTxt">⬇ Download .txt</button><button class="btn-outline" id="btnSaveMaster">💾 Simpan</button></div>';
+    html += '<button class="preview-primary-btn" id="btnCopyPreviewBottom" style="margin-top:12px;">⊕ COPY SEMUA PROMPT</button>';
+    document.getElementById("panel-preview").innerHTML = html;
+
+    var ta = document.getElementById("previewText");
+    ta.value = buildPrompt();
+    ta.addEventListener("focus", function(){ ta.select(); ta.setSelectionRange(0, 999999); });
+
+    document.getElementById("btnCopyPreviewTop").addEventListener("click", copyPrompt);
+    document.getElementById("btnCopyPreviewBottom").addEventListener("click", copyPrompt);
+    document.getElementById("btnDownloadTxt").addEventListener("click", downloadTxt);
+    document.getElementById("btnSaveMaster").addEventListener("click", function(){ savePrompt("master"); });
+  }
+
+  function downloadTxt(){
+    var text = buildPrompt();
+    var blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "master-prompt.txt";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    showToast("✓ File master-prompt.txt diunduh!");
+  }
+
+  /* ============================================================
+     SAVED PROMPTS + BACKUP
+  ============================================================ */
+  var SAVED_KEY = "mpb_saved_v1", BACKUP_KEY = "mpb_last_backup";
+  var BAD_KEYS = { "__proto__":1, "constructor":1, "prototype":1 };
+  var saved = loadSaved();
+  function loadSaved(){
+    try { var r = localStorage.getItem(SAVED_KEY); var a = r ? JSON.parse(r) : []; return Array.isArray(a) ? a : []; }
+    catch(e){ return []; }
+  }
+  var SNAP_KEY = "mpb_snaps_v1", CHG_KEY = "mpb_changes";
+  var BACKUP_VERSION = 1, MAX_SNAPS = 8, SNAP_CHAR_BUDGET = 1500000, WARN_DAYS = 7, WARN_CHANGES = 10;
+
+  function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+  function lsSet(k, v){ try { localStorage.setItem(k, v); return true; } catch(e){ return false; } }
+  function getChanges(){ return parseInt(lsGet(CHG_KEY), 10) || 0; }
+  function bumpChanges(){ lsSet(CHG_KEY, String(getChanges() + 1)); updateBackupBanner(); }
+
+  function persistSaved(){
+    var str = JSON.stringify(saved);
+    try { localStorage.setItem(SAVED_KEY, str); bumpChanges(); return true; }
+    catch(e){
+      // ruang penuh: korbankan snapshot (jaring pengaman) demi data utama, coba sekali lagi
+      try {
+        localStorage.removeItem(SNAP_KEY); localStorage.setItem(SAVED_KEY, str); bumpChanges();
+        showToast("⚠ Ruang penuh — snapshot dihapus. Segera ekspor backup!"); return true;
+      } catch(e2){
+        showToast("⚠ Gagal menyimpan (penyimpanan penuh?) — ekspor backup sekarang"); return false;
+      }
+    }
+  }
+
+  /* ---------- Snapshot otomatis ---------- */
+  function hasContent(){
+    if (saved.length) return true;
+    return Object.keys(state.data).some(function(k){ return k !== "__mode" && typeof state.data[k] === "string" && state.data[k].trim(); });
+  }
+  function loadSnaps(){
+    try { var a = JSON.parse(lsGet(SNAP_KEY) || "[]"); return Array.isArray(a) ? a.filter(function(x){ return x && typeof x.payload === "string"; }) : []; }
+    catch(e){ return []; }
+  }
+  function takeSnapshot(reason){
+    if (!hasContent()) return false;
+    var payload = JSON.stringify({ data: state.data, saved: saved });
+    var snaps = loadSnaps();
+    if (snaps.length && snaps[0].payload === payload) return false; // tidak ada perubahan
+    snaps.unshift({ ts: Date.now(), reason: reason, n: saved.length, payload: payload });
+    snaps = snaps.slice(0, MAX_SNAPS);
+    function total(){ return snaps.reduce(function(sum, x){ return sum + x.payload.length; }, 0); }
+    while (snaps.length > 1 && total() > SNAP_CHAR_BUDGET) snaps.pop();
+    while (snaps.length){
+      if (lsSet(SNAP_KEY, JSON.stringify(snaps))) return true;
+      snaps.pop();
+    }
+    return false;
+  }
+  function rerenderAll(){
+    renderBuild(); renderPreview(); renderTasks(); renderQuick(); renderSaved(); updateProgress(); updateBackupBanner();
+  }
+  function restoreSnapshot(i){
+    var s = loadSnaps()[i];
+    if (!s){ showToast("⚠ Snapshot tidak ditemukan"); return; }
+    var obj; try { obj = JSON.parse(s.payload); } catch(e){ showToast("⚠ Snapshot rusak"); return; }
+    var inData = sanitizeData(obj && obj.data), inSaved = sanitizeSaved(obj && obj.saved);
+    if (!confirm("Pulihkan snapshot " + fmtDateTime(s.ts) + " (" + inSaved.length + " prompt)?\nKondisi sekarang akan DIGANTI, tapi disimpan dulu sebagai snapshot baru.")) return;
+    takeSnapshot("Sebelum pulihkan snapshot");
+    state.data = inData; saved = inSaved;
+    saveData(); persistSaved();
+    rerenderAll();
+    showToast("✓ Snapshot dipulihkan");
+  }
+
+  /* ---------- Pengingat backup ---------- */
+  function backupDue(){
+    var lb = +lsGet(BACKUP_KEY) || 0, ch = getChanges();
+    if (!lb) return saved.length ? "Kamu belum pernah backup" : "";
+    if (!hasContent()) return "";
+    var days = Math.floor((Date.now() - lb) / 86400000);
+    if (days >= WARN_DAYS) return "Backup terakhir " + days + " hari lalu";
+    if (ch >= WARN_CHANGES) return ch + " perubahan sejak backup terakhir";
+    return "";
+  }
+  function updateBackupBanner(){
+    var el = document.getElementById("backupBanner");
+    if (!el) return;
+    var m = backupDue();
+    el.classList.toggle("hidden", !m);
+    if (m) el.textContent = "⚠ " + m + " — ketuk untuk backup";
+    fixTabbarOffset();
+  }
+
+  /* ---------- Info penyimpanan ---------- */
+  function updateStorageInfo(){
+    var el = document.getElementById("storInfo");
+    if (!el) return;
+    var n = 0;
+    try { for (var i = 0; i < localStorage.length; i++){ var k = localStorage.key(i); if (k && k.indexOf("mpb_") === 0) n += k.length + (localStorage.getItem(k) || "").length; } } catch(e){}
+    var base = "Terpakai ±" + Math.round(n / 1024) + " KB dari ±5.000 KB batas browser";
+    el.textContent = base;
+    if (navigator.storage && navigator.storage.persisted){
+      navigator.storage.persisted().then(function(p){ el.textContent = base + " · Penyimpanan permanen: " + (p ? "aktif ✓" : "belum aktif"); }).catch(function(){});
+    }
+  }
+  function requestPersist(){
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(updateStorageInfo).catch(function(){}); } catch(e){}
+  }
+  function esc(x){ return String(x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function fmtDate(ts){
+    try { return new Date(ts).toLocaleDateString("id-ID", { day:"numeric", month:"short", year:"numeric" }); }
+    catch(e){ return ""; }
+  }
+  function fmtDateTime(ts){
+    try { return new Date(ts).toLocaleString("id-ID", { day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" }); }
+    catch(e){ return ""; }
+  }
+  function newId(){ return "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  function savePrompt(src){
+    var text, name, snap = {};
+    if (src === "quick"){
+      var cmd = (state.data.__qcmd || "").trim();
+      if (!cmd){ showToast("Tulis perintahmu dulu"); return; }
+      text = buildQuick();
+      var t = null; TASKS.forEach(function(x){ if (x.id === state.data.__qtask) t = x; });
+      name = (t ? (QSHORT[t.id] || t.label) : "Umum") + " — " + cmd.slice(0, 40);
+      snap = { __qtask: state.data.__qtask || "", __qcmd: state.data.__qcmd || "", __qctx: state.data.__qctx || "", __mode: getMode() };
+    } else {
+      text = buildPrompt();
+      name = (g("projectName") || g("role") || "Master Prompt") + " — Master";
+      ALL_FIELDS.forEach(function(f){ if (g(f.key)) snap[f.key] = state.data[f.key]; });
+      snap.__mode = getMode(); snap.__task = state.data.__task || "";
+    }
+    saved.unshift({ id:newId(), name:name, src:src, ts:Date.now(), mode:getMode(), text:text, snap:snap });
+    if (persistSaved()){ showToast("✓ Prompt disimpan"); requestPersist(); }
+  }
+
+  function buildBackup(){
+    return JSON.stringify({ app:"master-prompt-builder", version:BACKUP_VERSION, exportedAt:new Date().toISOString(), data:state.data, saved:saved }, null, 1);
+  }
+  function markBackup(){
+    lsSet(BACKUP_KEY, String(Date.now())); lsSet(CHG_KEY, "0");
+    updateBackupBanner(); requestPersist();
+  }
+
+  function sanitizeData(d){
+    var out = {};
+    if (!d || typeof d !== "object") return out;
+    Object.keys(d).forEach(function(k){ if (!BAD_KEYS[k] && typeof d[k] === "string") out[k] = d[k]; });
+    return out;
+  }
+  function sanitizeSaved(arr){
+    var out = [], seen = {};
+    if (!Array.isArray(arr)) return out;
+    arr.forEach(function(it){
+      if (!it || typeof it.id !== "string" || typeof it.name !== "string" || typeof it.text !== "string") return;
+      var id = it.id.slice(0, 40);
+      if (seen[id]) return;
+      seen[id] = 1;
+      var snap = {};
+      if (it.snap && typeof it.snap === "object") Object.keys(it.snap).forEach(function(k){ if (!BAD_KEYS[k] && typeof it.snap[k] === "string") snap[k] = it.snap[k]; });
+      out.push({ id:id, name:it.name.slice(0, 80), src:(it.src === "quick" ? "quick" : "master"), ts:(+it.ts || Date.now()), mode:(MODES[it.mode] ? it.mode : "universal"), text:it.text, snap:snap });
+    });
+    return out;
+  }
+
+  function importFromText(raw){
+    if (!raw || raw.length > 5000000){ showToast("⚠ Teks kosong atau terlalu besar"); return; }
+    var obj;
+    try { obj = JSON.parse(raw); } catch(e){ showToast("⚠ Format backup tidak valid (file terpotong?)"); return; }
+    if (!obj || obj.app !== "master-prompt-builder" || !Array.isArray(obj.saved) || typeof obj.data !== "object"){
+      showToast("⚠ Bukan file backup Prompt Builder"); return;
+    }
+    var inData = sanitizeData(obj.data);
+    var inSaved = sanitizeSaved(obj.saved);
+    var rb = document.getElementById("impReplace");
+    var replace = !!(rb && rb.checked);
+    var newer = (+obj.version || 1) > BACKUP_VERSION;
+    var msg = "Backup berisi " + inSaved.length + " prompt tersimpan dan " + Object.keys(inData).length + " data isian.\n" +
+      (newer ? "⚠ Backup ini dibuat dari versi aplikasi yang lebih baru; sebagian data mungkin tidak terbaca.\n" : "") +
+      (replace ? "Semua data SEKARANG akan DIGANTI (snapshot otomatis dibuat dulu). Lanjut?" : "Akan digabung dengan data sekarang (yang sudah terisi tidak ditimpa). Lanjut?");
+    if (!confirm(msg)) return;
+    takeSnapshot("Sebelum impor");
+    if (replace){ state.data = inData; saved = inSaved; }
+    else {
+      Object.keys(inData).forEach(function(k){ if (!(state.data[k] && String(state.data[k]).trim())) state.data[k] = inData[k]; });
+      var have = {}; saved.forEach(function(x){ have[x.id] = 1; });
+      inSaved.forEach(function(x){ if (!have[x.id]) saved.push(x); });
+    }
+    saved.sort(function(a, b){ return (b.ts || 0) - (a.ts || 0); });
+    saveData(); persistSaved();
+    rerenderAll();
+    showToast("✓ Backup dipulihkan");
+  }
+
+  function backupFileName(){
+    var d = new Date();
+    function p(n){ return (n < 10 ? "0" : "") + n; }
+    return "mpb-backup-" + d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + ".json";
+  }
+  function downloadBackup(txt, name){
+    var blob = new Blob([txt], { type:"application/json;charset=utf-8" });
+    var url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    markBackup(); renderSaved();
+    showToast("✓ File backup dibuat — cek folder Unduhan");
+  }
+  function shareBackup(){
+    var txt = buildBackup(), name = backupFileName(), file = null;
+    try { file = new File([txt], name, { type:"application/json" }); } catch(e){}
+    if (file && navigator.share && navigator.canShare && navigator.canShare({ files:[file] })){
+      navigator.share({ files:[file], title:"Backup Prompt Builder" }).then(function(){
+        markBackup(); renderSaved(); showToast("✓ Backup dibagikan");
+      }).catch(function(err){
+        if (err && err.name === "AbortError") return; // dibatalkan pengguna: jangan tandai sebagai backup
+        downloadBackup(txt, name);
+      });
+      return;
+    }
+    downloadBackup(txt, name);
+  }
+
+  function renderSaved(){
+    var lb = ""; try { lb = localStorage.getItem(BACKUP_KEY) || ""; } catch(e){}
+    var html = '<p class="panel-intro">Prompt yang kamu simpan ada di sini. Data hanya tersimpan di browser HP ini, jadi <strong style="color:var(--text)">backup secara berkala</strong> ke luar HP (Drive/WhatsApp/Telegram).</p>';
+    html += '<div class="mode-card"><div class="mode-title">🗄 Backup Data</div><div class="mode-sub">' + (lb ? 'Backup terakhir: ' + esc(fmtDate(+lb)) + ' · ' + getChanges() + ' perubahan sejak itu' : '⚠ Kamu belum pernah backup.') + '</div>' +
+      '<div class="saved-meta" id="storInfo" style="margin:0 0 10px"></div>' +
+      '<button class="preview-primary-btn" id="btnShare" style="margin-bottom:8px">📤 BAGIKAN BACKUP (Drive / WA / Telegram)</button>' +
+      '<div class="secondary-actions" style="margin-top:0"><button class="btn-outline" id="btnExport">⬇ Unduh file</button><button class="btn-outline" id="btnExportCopy">⧉ Copy teks</button></div>' +
+      '<textarea class="chain-text" id="impText" placeholder="Untuk impor: tempel teks backup di sini, atau pilih file." style="height:90px;margin-top:12px"></textarea>' +
+      '<div class="secondary-actions"><button class="btn-outline" id="btnImportFile">⬆ Pilih file</button><button class="btn-outline" id="btnImportPaste">⬆ Impor teks</button></div>' +
+      '<label class="quick-check" style="margin:12px 0 0"><input type="checkbox" id="impReplace"> Ganti semua data sekarang (default: gabungkan)</label>' +
+      '<input type="file" id="impFile" accept=".json,application/json,text/plain" class="hidden"></div>';
+    html += '<div class="guide-heading" style="margin-top:18px">📌 Prompt Tersimpan (' + saved.length + ')</div>';
+    if (!saved.length) html += '<div class="preview-info">Belum ada. Simpan dari tab ⚡ Cepat atau tab Preview.</div>';
+    saved.forEach(function(it){
+      var pv = (it.snap && (it.snap.__qcmd || it.snap.firstTask || it.snap.goal)) || String(it.text);
+      html += '<div class="saved-card" data-id="' + esc(it.id) + '"><div class="saved-name">' + esc(it.name) + '</div>' +
+        '<div class="saved-meta">' + (it.src === "quick" ? "Cepat" : "Master") + ' · ' + esc(it.mode || "") + ' · ' + esc(fmtDate(it.ts)) + '</div>' +
+        '<div class="saved-preview">' + esc(String(pv).slice(0, 160)) + '</div>' +
+        '<div class="saved-actions"><button data-act="copy">Copy</button><button data-act="load">Muat</button><button data-act="rename">Nama</button><button data-act="del">Hapus</button></div></div>';
+    });
+    var snaps = loadSnaps();
+    html += '<div class="guide-heading" style="margin-top:18px">🕘 Snapshot Otomatis (' + snaps.length + ')</div>';
+    html += '<p class="panel-intro" style="margin-bottom:10px">Salinan otomatis sebelum hapus, impor, reset, dan sekali per hari (maks ' + MAX_SNAPS + '). Melindungi dari salah klik — <strong style="color:var(--text)">bukan</strong> dari HP hilang atau browser dibersihkan.</p>';
+    if (!snaps.length) html += '<div class="preview-info">Belum ada snapshot.</div>';
+    snaps.forEach(function(sn, i){
+      html += '<div class="saved-card"><div class="saved-name">' + esc(fmtDateTime(sn.ts)) + '</div>' +
+        '<div class="saved-meta">' + esc(String(sn.reason || "")) + ' · ' + (+sn.n || 0) + ' prompt</div>' +
+        '<div class="saved-actions"><button data-snap="' + i + '">Pulihkan</button></div></div>';
+    });
+    var panel = document.getElementById("panel-saved");
+    panel.innerHTML = html;
+    updateStorageInfo();
+    updateBackupBanner();
+
+    panel.onclick = function(e){
+      var sb = e.target && e.target.closest ? e.target.closest("button[data-snap]") : null;
+      if (sb){ restoreSnapshot(+sb.dataset.snap); return; }
+      var b = e.target && e.target.closest ? e.target.closest("button[data-act]") : null;
+      if (!b) return;
+      var card = b.closest(".saved-card"), id = card && card.dataset.id, idx = -1;
+      saved.forEach(function(x, i){ if (x.id === id) idx = i; });
+      if (idx < 0) return;
+      var it = saved[idx], act = b.dataset.act;
+      if (act === "copy"){
+        copyToClipboard(it.text, function(){ showToast("✓ Prompt dicopy!"); }, function(){ showModal(it.text); });
+      } else if (act === "load"){
+        if (it.src === "quick"){
+          Object.keys(it.snap || {}).forEach(function(k){ state.data[k] = it.snap[k]; });
+          saveData(); switchTab("quick"); showToast("✓ Dimuat ke tab Cepat");
+        } else if (confirm("Muat isian ini ke tab Build? Isian Build sekarang akan diganti (snapshot otomatis dibuat dulu).")){
+          takeSnapshot("Sebelum muat ke Build");
+          ALL_FIELDS.forEach(function(f){ state.data[f.key] = (it.snap && it.snap[f.key]) || ""; });
+          if (it.snap && it.snap.__mode) state.data.__mode = it.snap.__mode;
+          state.data.__task = (it.snap && it.snap.__task) || "";
+          saveData(); renderBuild(); renderPreview(); renderTasks(); switchTab("build"); showToast("✓ Dimuat ke tab Build");
+        }
+      } else if (act === "rename"){
+        var n = window.prompt("Nama baru:", it.name);
+        if (n && n.trim()){ it.name = n.trim().slice(0, 80); persistSaved(); renderSaved(); }
+      } else if (act === "del"){
+        if (confirm("Hapus prompt ini?")){ takeSnapshot("Sebelum hapus prompt"); saved.splice(idx, 1); persistSaved(); renderSaved(); }
+      }
+    };
+
+    document.getElementById("btnShare").addEventListener("click", shareBackup);
+    document.getElementById("btnExport").addEventListener("click", function(){ downloadBackup(buildBackup(), backupFileName()); });
+    document.getElementById("btnExportCopy").addEventListener("click", function(){
+      var txt = buildBackup();
+      copyToClipboard(txt, function(){ markBackup(); renderSaved(); showToast("✓ Backup dicopy — simpan di Catatan/Drive"); }, function(){ markBackup(); showModal(txt); });
+    });
+    var fi = document.getElementById("impFile");
+    document.getElementById("btnImportFile").addEventListener("click", function(){ fi.value = ""; fi.click(); });
+    fi.addEventListener("change", function(){
+      var f = fi.files && fi.files[0];
+      if (!f) return;
+      if (f.size > 5000000){ showToast("⚠ File terlalu besar"); return; }
+      var r = new FileReader();
+      r.onload = function(){ importFromText(String(r.result)); };
+      r.onerror = function(){ showToast("⚠ Gagal membaca file"); };
+      r.readAsText(f);
+    });
+    document.getElementById("btnImportPaste").addEventListener("click", function(){
+      importFromText((document.getElementById("impText").value || "").trim());
+    });
+  }
+
+  /* ============================================================
+     QUICK TAB (pilih modul + tulis perintah + copy)
+  ============================================================ */
+  function renderQuick(){
+    var chips = '<button class="chip" data-q="">✨ Umum</button>';
+    TASKS.forEach(function(t){ chips += '<button class="chip" data-q="' + t.id + '">' + t.icon + ' ' + (QSHORT[t.id] || t.label) + '</button>'; });
+    var html = '<p class="panel-intro">Pilih modul, tulis perintahmu, lalu copy. Tidak perlu mengisi form.</p>';
+    html += modeBlock().replace(/class="mode-btn/g, 'class="qmode-btn');
+    html += '<div class="field"><div class="field-top"><label class="field-label">Modul</label></div><div class="chip-wrap" id="qChips">' + chips + '</div><div class="chip-info" id="qInfo"></div></div>';
+    html += '<div class="field"><div class="field-top"><label class="field-label">Perintahmu</label><span class="field-hint">tulis 1-2 kalimat tujuan yang jelas</span></div>' +
+      '<textarea class="field-input" id="qCmd" rows="6" placeholder="contoh: buatkan tool untuk mencatat komisi harian dari 2 akun…"></textarea></div>';
+    html += '<label class="quick-check"><input type="checkbox" id="qCtx"> Sertakan konteks project dari tab Build</label>';
+    html += '<button class="cta-btn" id="btnQuickCopy">⊕ COPY SIAP KIRIM</button>';
+    html += '<button class="btn-outline" id="btnQuickSave" style="width:100%;margin-top:10px">💾 Simpan prompt ini</button>';
+    html += '<div class="quick-tpl-sub" style="margin:16px 0 6px">Prompt yang akan dicopy:</div><textarea class="chain-text" id="quickPreview" readonly style="height:200px"></textarea>';
+    document.getElementById("panel-quick").innerHTML = html;
+
+    var cmd = document.getElementById("qCmd"),
+        ctx = document.getElementById("qCtx"), prev = document.getElementById("quickPreview");
+    paintChips();
+    cmd.value = state.data.__qcmd || "";
+    ctx.checked = state.data.__qctx === "1";
+    function paintChips(){
+      var cur = state.data.__qtask || "", t = null;
+      TASKS.forEach(function(x){ if (x.id === cur) t = x; });
+      document.querySelectorAll("#qChips .chip").forEach(function(c){ c.classList.toggle("active", (c.dataset.q || "") === cur); });
+      var info = document.getElementById("qInfo");
+      if (info) info.textContent = t ? t.label + " — " + t.desc : "Tanpa modul: AI hanya memakai aturan dasar dan perintahmu.";
+    }
+    function upd(){ prev.value = buildQuick(); }
+    upd();
+    document.querySelectorAll("#qChips .chip").forEach(function(c){
+      c.addEventListener("click", function(){
+        state.data.__qtask = c.dataset.q || ""; saveData(); paintChips(); upd();
+      });
+    });
+    cmd.addEventListener("input", function(){ state.data.__qcmd = cmd.value; saveData(); upd(); });
+    ctx.addEventListener("change", function(){ state.data.__qctx = ctx.checked ? "1" : ""; saveData(); upd(); });
+    prev.addEventListener("focus", function(){ prev.select(); prev.setSelectionRange(0, 999999); });
+    document.querySelectorAll(".qmode-btn").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        state.data.__mode = btn.dataset.mode; saveData(); syncMode();
+        showToast("✓ Mode " + MODES[btn.dataset.mode].name);
+      });
+    });
+    document.getElementById("btnQuickSave").addEventListener("click", function(){ savePrompt("quick"); });
+    document.getElementById("btnQuickCopy").addEventListener("click", function(){
+      if (!(state.data.__qcmd || "").trim()){ showToast("Tulis perintahmu dulu"); cmd.focus(); return; }
+      var tx = buildQuick();
+      copyToClipboard(tx, function(){ showToast("✓ Prompt dicopy!"); }, function(){ showModal(tx); });
+    });
+  }
+
+  /* ============================================================
+     TASKS TAB
+  ============================================================ */
+  function renderTasks(){
+    var cur = state.data.__task || "";
+    var html = '<p class="panel-intro">Pilih satu modul tugas. Modul ditempel ke Master Prompt dan membuat AI mengikuti prosedur khusus. Tap lagi untuk melepas.</p>';
+    TASKS.forEach(function(t){
+      var on = t.id === cur;
+      html += '<button class="task-pill' + (on ? ' active' : '') + '" data-task="' + t.id + '"><span class="cmd-icon">' + t.icon + '</span>' +
+        '<div class="cmd-body"><div class="cmd-top"><span class="cmd-code">' + t.label + '</span></div><div class="cmd-desc">' + t.desc + '</div></div>' +
+        '<span class="cmd-copy-indicator">' + (on ? 'AKTIF' : 'PILIH') + '</span></button>';
+    });
+    html += '<button class="btn-outline" style="width:100%;margin-top:6px" id="btnCopyTask">Copy modul aktif saja (untuk chat yang sudah berjalan)</button>';
+    document.getElementById("panel-tasks").innerHTML = html;
+
+    document.querySelectorAll(".task-pill").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var id = btn.dataset.task;
+        state.data.__task = (state.data.__task === id) ? "" : id;
+        saveData();
+        renderTasks();
+        var ta = document.getElementById("previewText"); if (ta) ta.value = buildPrompt();
+        showToast(state.data.__task ? "✓ Modul aktif dipilih" : "Modul dilepas");
+      });
+    });
+    document.getElementById("btnCopyTask").addEventListener("click", function(){
+      var t = getTask();
+      if (!t){ showToast("Pilih modul dulu"); return; }
+      var txt = taskText(t);
+      copyToClipboard(txt, function(){ showToast("✓ Modul dicopy!"); }, function(){ showModal(txt); });
+    });
+  }
+
+  /* ============================================================
+     CHAIN TAB (Draft -> Kritik -> Final -> Juri)
+  ============================================================ */
+  function renderChain(){
+    var ft = g("firstTask") || "(tugas yang baru saja kuberikan)";
+    var ctx = [g("projectName"), g("industry"), g("goal")].filter(Boolean).join(" — ");
+    var steps = [
+      { t:"1 · DRAFT", s:"Kirim setelah Master Prompt dipaste.",
+        x:"LANGKAH 1/3 — DRAFT\nKerjakan tugas ini sekarang sebagai draf lengkap (belum final):\n" + ft + "\nDi akhir, tulis 3 bagian yang paling kamu ragukan." },
+      { t:"2 · KRITIK", s:"Kirim setelah draf muncul.",
+        x:"LANGKAH 2/3 — KRITIK\nJadilah penguji yang keras terhadap draf di atas. Cari: 5 kelemahan terbesar, angka atau fakta yang dikarang atau belum terverifikasi, asumsi yang tidak cocok dengan konteksku, hal penting yang terlewat, dan bagian yang terlalu generik. Beri tingkat keparahan tiap temuan. Jangan menulis ulang dulu." },
+      { t:"3 · FINAL", s:"Kirim setelah kritik muncul.",
+        x:"LANGKAH 3/3 — FINAL\nTulis versi final yang memperbaiki semua temuan kritik. Di akhir: daftar apa yang berubah, dan apa yang masih harus kuverifikasi sendiri." },
+      { t:"4 · JURI (opsional)", s:"Untuk keputusan besar: buka chat baru di model terkuat yang kamu punya, lalu kirim ini.",
+        x:"Kamu juri independen. Nilai jawaban di bawah ini 1-10 untuk: kespesifikan, keakuratan, kecocokan dengan konteksku, dan kemudahan dieksekusi. Tandai klaim yang mencurigakan atau dikarang, lalu beri 3 perbaikan terakhir.\n\nKonteks singkat: " + (ctx || "[TULIS KONTEKS SINGKAT]") + "\n\nJawaban yang dinilai:\n[TEMPEL JAWABAN FINAL DI SINI]" }
+    ];
+    var html = '<p class="panel-intro">Paste Master Prompt dulu, lalu kirim langkah 1 → 2 → 3 satu per satu di chat yang sama. <strong style="color:var(--text)">[KEMUNGKINAN]</strong> model murah yang dipakai 3 kali sering menghasilkan jawaban lebih baik daripada 1 kali. Pakai untuk keputusan penting; pesan biasa tidak perlu.</p>';
+    steps.forEach(function(st, i){
+      html += '<div class="quick-tpl-card" style="margin-top:12px"><div class="quick-tpl-title">' + st.t + '</div><div class="quick-tpl-sub">' + st.s + '</div>' +
+        '<textarea class="chain-text" id="chainText' + i + '" readonly></textarea><button class="quick-tpl-copy" data-chain="' + i + '">COPY LANGKAH</button></div>';
+    });
+    document.getElementById("panel-chain").innerHTML = html;
+    steps.forEach(function(st, i){
+      var ta = document.getElementById("chainText" + i);
+      ta.value = st.x;
+      ta.addEventListener("focus", function(){ ta.select(); ta.setSelectionRange(0, 999999); });
+    });
+    document.querySelectorAll("[data-chain]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var tx = steps[+b.dataset.chain].x;
+        copyToClipboard(tx, function(){ showToast("✓ Langkah dicopy!"); }, function(){ showModal(tx); });
+      });
+    });
+  }
+
+  /* ============================================================
+     COMMANDS TAB (static — built once)
+  ============================================================ */
+  function renderCommands(){
+    var html = '<p class="panel-intro">Setelah paste Master Prompt ke AI, ketik salah satu command di bawah untuk mode khusus. Tap untuk copy.</p>';
+    COMMANDS.forEach(function(c){
+      html += '<button class="cmd-pill" data-cmd="' + c.cmd + '">';
+      html += '  <span class="cmd-icon">' + c.icon + '</span>';
+      html += '  <div class="cmd-body"><div class="cmd-top"><span class="cmd-code">' + c.cmd + '</span><span class="cmd-label">' + c.label + '</span></div>';
+      html += '  <div class="cmd-desc">' + c.desc + '</div></div>';
+      html += '  <span class="cmd-copy-indicator">COPY</span>';
+      html += '</button>';
+    });
+    html += '<div class="quick-tpl-card"><div class="quick-tpl-title">⚡ Template Ringkas (chat cepat)</div>';
+    html += '<div class="quick-tpl-sub">Saat butuh jawaban cepat tanpa setup penuh:</div>';
+    html += '<textarea id="quickTplText" readonly></textarea>';
+    html += '<button class="quick-tpl-copy" id="btnCopyQuickTpl">COPY TEMPLATE RINGKAS</button></div>';
+    document.getElementById("panel-commands").innerHTML = html;
+
+    document.getElementById("quickTplText").value = QUICK_TEMPLATE;
+    document.getElementById("quickTplText").addEventListener("focus", function(e){ e.target.select(); e.target.setSelectionRange(0,999999); });
+
+    document.querySelectorAll(".cmd-pill").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var cmd = btn.dataset.cmd;
+        copyToClipboard(cmd, function(){
+          btn.classList.add("copied");
+          btn.querySelector(".cmd-copy-indicator").textContent = "✓";
+          showToast("✓ " + cmd + " dicopy!");
+          setTimeout(function(){ btn.classList.remove("copied"); btn.querySelector(".cmd-copy-indicator").textContent = "COPY"; }, 1400);
+        }, function(){ showModal(cmd); });
+      });
+    });
+
+    document.getElementById("btnCopyQuickTpl").addEventListener("click", function(){
+      copyToClipboard(QUICK_TEMPLATE, function(){ showToast("✓ Template ringkas dicopy!"); }, function(){ showModal(QUICK_TEMPLATE); });
+    });
+  }
+
+  /* ============================================================
+     GUIDE TAB (static)
+  ============================================================ */
+  function renderGuide(){
+    var steps = [
+      "Cepat: buka tab ⚡ Cepat, pilih modul, tulis perintah, tap COPY. Untuk project lengkap, isi tab Build (minimal Role & Konteks)",
+      "Tap ⊕ COPY di mana saja — tidak harus 100%",
+      "Buka app AI favoritmu (ChatGPT, Claude, dll)",
+      "Long press di kolom chat → Paste",
+      "Kirim dan tunggu AI konfirmasi pemahaman",
+      "Gunakan /commands untuk mode analisis khusus",
+      "Backup rutin: tab 💾 Simpan → Bagikan backup (kirim ke Drive/WA/Telegram). Snapshot otomatis hanya melindungi dari salah klik, bukan dari HP hilang"
+    ];
+    var platforms = [
+      { icon:"🤖", name:"ChatGPT", tip:"Settings → Custom Instructions untuk permanen" },
+      { icon:"🧠", name:"Claude", tip:"Buat Project → Project Instructions" },
+      { icon:"✨", name:"Gemini", tip:"Paste di awal setiap sesi baru" },
+      { icon:"💼", name:"Copilot", tip:"Pesan pertama di setiap chat" }
+    ];
+    var techs = [
+      { l:"Peran & Sikap", t:"Expert Prompting · Role Stacking · Nilai Inti" },
+      { l:"Konteks", t:"Urgensi & Stakes · Memori Project · Tanggal Otomatis" },
+      { l:"Fokus-Penuh", t:"Tanya Dulu Jika Kurang · Kedalaman Adaptif · Anti Basa-Basi" },
+      { l:"Kejujuran", t:"Anti-Halusinasi · Kalibrasi Keyakinan · Batas Pengetahuan · Verifikasi" },
+      { l:"Penalaran (per mode)", t:"Scratchpad Tertulis (Hemat) · Standar Output (Kuat) · Hibrida (Universal)" },
+      { l:"Few-Shot & Berantai", t:"Contoh Jawaban Ideal · Draft → Kritik → Final · Juri Model Terkuat" },
+      { l:"Output", t:"Output Scaffolding · Self-Check · Format Adaptif" },
+      { l:"Modul Tugas", t:"Prosedur khusus per tugas · Tanya Dulu · Output Wajib" },
+      { l:"Command Berprosedur", t:"Debate · Pre-Mortem · Red Team · Socratic · Inversion · Iterate · /max · /reset" }
+    ];
+
+    var html = '<div class="guide-section"><div class="guide-heading">📱 Cara Pakai di HP</div>';
+    steps.forEach(function(txt, i){
+      html += '<div class="step-row"><div class="step-num">' + (i+1) + '</div><div class="step-text">' + txt + '</div></div>';
+    });
+    html += '</div>';
+
+    html += '<div class="guide-section"><div class="guide-heading">🔧 Tips Per Platform</div>';
+    platforms.forEach(function(p){
+      html += '<div class="platform-row"><span class="platform-icon">' + p.icon + '</span><div><div class="platform-name">' + p.name + '</div><div class="platform-tip">' + p.tip + '</div></div></div>';
+    });
+    html += '</div>';
+
+    html += '<div class="tech-card"><div class="tech-title">🧬 Teknik Tertanam</div>';
+    techs.forEach(function(r){
+      html += '<div class="tech-row"><div class="tech-layer">' + r.l + '</div><div class="tech-desc">' + r.t + '</div></div>';
+    });
+    html += '</div>';
+
+    html += '<button class="reset-btn" id="btnReset">🗑 Reset Semua Data</button>';
+
+    document.getElementById("panel-guide").innerHTML = html;
+
+    document.getElementById("btnReset").addEventListener("click", function(){
+      if (confirm("Hapus semua isian Build/Cepat? Prompt tersimpan tidak ikut terhapus. Snapshot otomatis dibuat dulu, jadi bisa dipulihkan dari tab Simpan.")){
+        takeSnapshot("Sebelum reset isian");
+        state.data = {};
+        try { localStorage.removeItem(STORAGE_KEY); } catch(e){}
+        renderBuild();
+        renderPreview();
+        renderTasks();
+        renderQuick();
+        updateBackupBanner();
+        showToast("✓ Semua data direset");
+      }
+    });
+  }
+
+  /* ============================================================
+     TABS
+  ============================================================ */
+  var PANELS = ["quick","saved","build","preview","tasks","chain","commands","guide"];
+  function switchTab(tab){
+    PANELS.forEach(function(p){
+      document.getElementById("panel-" + p).classList.toggle("hidden", p !== tab);
+    });
+    document.querySelectorAll(".tab-btn").forEach(function(btn){
+      btn.classList.toggle("active", btn.dataset.tab === tab);
+    });
+    if (tab === "quick") renderQuick();
+    if (tab === "saved") renderSaved();
+    if (tab === "chain") renderChain();
+    if (tab === "preview") {
+      var ta = document.getElementById("previewText");
+      if (ta) ta.value = buildPrompt();
+    }
+  }
+  document.querySelectorAll(".tab-btn").forEach(function(btn){
+    btn.addEventListener("click", function(){ switchTab(btn.dataset.tab); });
+  });
+
+  /* ============================================================
+     INIT
+  ============================================================ */
+  document.getElementById("btnCopyHeader").addEventListener("click", copyPrompt);
+  document.getElementById("btnCopyFooter").addEventListener("click", copyPrompt);
+
+  function fixTabbarOffset(){
+    var h = document.querySelector("header"), t = document.getElementById("tabbar");
+    if (h && t) t.style.top = h.offsetHeight + "px";
+  }
+  fixTabbarOffset();
+  window.addEventListener("resize", fixTabbarOffset);
+  window.addEventListener("load", fixTabbarOffset);
+
+  renderBuild();
+  renderPreview();
+  renderTasks();
+  renderChain();
+  renderQuick();
+  renderSaved();
+  renderCommands();
+  renderGuide();
+  updateProgress();
+
+  document.getElementById("backupBanner").addEventListener("click", function(){ switchTab("saved"); window.scrollTo(0, 0); });
+  // snapshot harian otomatis (dilewati jika tidak ada perubahan sejak snapshot terakhir)
+  (function(){ var sn = loadSnaps(); if (!sn.length || Date.now() - sn[0].ts > 86400000) takeSnapshot("Otomatis harian"); })();
+  requestPersist();
+  updateBackupBanner();
+
+  // Hide autosave note after a few seconds the first time, but show again if data exists
+  if (Object.keys(state.data).some(function(k){ return state.data[k] && state.data[k].trim(); })){
+    document.getElementById("autosaveNote").textContent = "💾 Data tersimpan sebelumnya berhasil dimuat";
+  }
+
+})();
+</script>
+</body>
+</html>
